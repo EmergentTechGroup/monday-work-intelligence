@@ -49,8 +49,8 @@ export const capabilityMatrix = [
   },
   {
     area: "Server-side secrets",
-    status: "Available but not yet verified",
-    evidence: "secrets.get('MONDAY_API_TOKEN') is read only in a server-only module. No secret is set, so the not-configured path is what runs today.",
+    status: "Available and verified",
+    evidence: "MONDAY_API_TOKEN was set through the platform secrets card and is read only inside the server-only module. It authenticated a real Monday API call and the sync it enabled.",
   },
   {
     area: "Server functions (TanStack Start)",
@@ -63,9 +63,9 @@ export const capabilityMatrix = [
     evidence: "InvokeLLM with a JSON response schema, called from a server function only. Four evaluation questions answered correctly in the live app.",
   },
   {
-    area: "Monday.com connector",
-    status: "Not available in this environment",
-    evidence: "No Monday integration type is offered, so the supported path is a server-side API token plus a backend sync.",
+    area: "Monday.com (read-only API token)",
+    status: "Available and verified",
+    evidence: "No Monday connector exists on the platform, so the path is a server-side API token plus the hand-written GraphQL sync. One live sync stored 1 board and 3 items; 20 demo rows were removed afterwards.",
   },
   {
     area: "Okta SSO",
@@ -203,14 +203,14 @@ export const evaluation = [
 
 export const features = [
   { id: "F01", priority: "P0", title: "Responsive app shell with permanent provenance badge", acceptance: "Badge visible on every data surface; layout works at 375px and 1440px.", status: "PASS", evidence: "375px sweep: scrollWidth 375 = clientWidth 375, no overflow; badge present on overview, items, agent." },
-  { id: "F02", priority: "P0", title: "Synthetic dataset labelled as demo", acceptance: "20 items across 5 boards; every row data_source=demo; badge reads Demo data.", status: "PASS", evidence: "20 rows / 5 boards stored; every board row carries a DEMO chip." },
+  { id: "F02", priority: "P0", title: "Synthetic dataset labelled as demo", acceptance: "20 items across 5 boards; every row data_source=demo; badge reads Demo data.", status: "PASS", evidence: "20 rows / 5 boards stored; every board row carried a DEMO chip. Superseded 2026-12-01: the demo rows were removed at the owner's request once live Monday data arrived." },
   { id: "F03", priority: "P0", title: "Dashboard metrics computed from visible records", acceptance: "Totals, status counts, overdue and per-board counts match a recomputation from the same rows.", status: "PASS", evidence: "Cards read 20 total, 6 in progress, 5 overdue, 5 boards; status bars sum to 20 (6+5+4+3+2)." },
   { id: "F04", priority: "P0", title: "Work item search, filter, sort, detail", acceptance: "Title search is case-insensitive; board/status/owner filters and three sorts change the row set.", status: "PASS", evidence: "Search 20 -> 1 -> 20; board deep link 4 rows; status filter 3 rows all Blocked with ?status=Blocked; title sort reordered the subset; detail route rendered." },
   { id: "F05", priority: "P0", title: "Loading, empty and error states", acceptance: "Each data surface has a visible state for slow, empty and failed reads.", status: "NOT RUN", evidence: "Empty state verified (0 rows plus the 'No items match these filters' message). Loading and failed-read states exist but were not observed." },
   { id: "F06", priority: "P0", title: "Read-only agent with permission-filtered retrieval", acceptance: "Answers cite records; out-of-scope and false-premise questions are refused or corrected.", status: "PASS", evidence: "Four evaluation questions passed with citations and a 20-record scope line." },
   { id: "F07", priority: "P0", title: "Entity access rules documented and enforced", acceptance: "A member cannot write; read rule allows any signed-in user.", status: "BLOCKED", evidence: "Rules declared and the access matrix documents them, but only one identity exists, so the member-write refusal is unverified." },
   { id: "F08", priority: "P1", title: "Real outside API call (Open-Meteo)", acceptance: "Panel shows a real fetch with source, observed and fetched timestamps; a failure is isolated.", status: "PASS", evidence: "Live read returned 11C at Tokyo with observed 19:00 UTC and a separate fetched timestamp." },
-  { id: "F09", priority: "P1", title: "Monday sync path with idempotent upsert", acceptance: "Repeat sync creates no duplicates; blocked state recorded when no token exists.", status: "BLOCKED", evidence: "No MONDAY_API_TOKEN on the server; the blocked path was verified instead." },
+  { id: "F09", priority: "P1", title: "Monday sync path with idempotent upsert", acceptance: "Repeat sync creates no duplicates; blocked state recorded when no token exists.", status: "BLOCKED", evidence: "First live sync succeeded (1 board, 3 inserted, 0 updated). The repeat-sync no-duplicate check has not been run yet, so idempotency stays unverified." },
   { id: "F10", priority: "P1", title: "Sync status and safe failure reporting", acceptance: "SyncRun rows show outcome, counts, sanitized category and summary.", status: "PASS", evidence: "A live sync attempt wrote outcome=blocked, error_category=not_configured with a one-line summary and surfaced a toast." },
   { id: "F11", priority: "P2", title: "Okta SSO", acceptance: "Round-trip sign-in with a test account.", status: "BLOCKED", evidence: "Needs an Okta OIDC app and approval." },
   { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "Needs an approved WhatsApp Business account." },
@@ -219,7 +219,7 @@ export const features = [
 ];
 
 export const tests = [
-  { id: "T01", name: "App loads with no external credentials", expected: "Overview renders demo data and the Demo data badge.", observed: "Overview rendered 20 items and the DEMO DATA badge.", status: "PASS", date: "2026-12-01" },
+  { id: "T01", name: "App loads with no external credentials", expected: "Overview renders demo data and the Demo data badge.", observed: "Overview rendered 20 items and the DEMO DATA badge (demo dataset; replaced by live Monday data the same day).", status: "PASS", date: "2026-12-01" },
   { id: "T02", name: "Dashboard metrics match records", expected: "Totals equal a recomputation over the same visible rows.", observed: "20 / 6 / 5 / 5 with status bars summing to 20.", status: "PASS", date: "2026-12-01" },
   { id: "T03", name: "Title search, filters and sort", expected: "Search narrows rows; each filter changes the row set; clearing restores it; sort reorders.", observed: "Search 'auth': 20 -> 1 -> 20 on clear. Board deep link: 4 rows, one board. Status filter: 3 rows, all Blocked, URL ?status=Blocked. Title sort: Quote-to-cash first. Clear filters: 20 rows.", status: "PASS", date: "2026-12-01" },
   { id: "T04", name: "Item detail view", expected: "Detail shows stored fields and a read-only note.", observed: "Detail route rendered the item heading, all nine fields and the read-only note.", status: "PASS", date: "2026-12-01" },
@@ -227,12 +227,13 @@ export const tests = [
   { id: "T06", name: "Outside API failure isolation", expected: "A failed call shows an isolated error and the rest of the page still works.", observed: "Not run - the live call succeeded; the error branch is implemented but unobserved.", status: "NOT RUN", date: "2026-12-01" },
   { id: "T07", name: "Agent answers a supported question", expected: "Grounded answer with cited item and board names.", observed: "Blocked-items and overdue-count questions answered with cited records and a 20-record scope line.", status: "PASS", date: "2026-12-01" },
   { id: "T08", name: "Agent refuses an unanswerable question", expected: "States that the data does not cover it; no invented record.", observed: "Refused the Contoso SSO question, flagged insufficient data, and corrected the false premise in the follow-up.", status: "PASS", date: "2026-12-01" },
-  { id: "T09", name: "Sync with no token", expected: "Records a blocked SyncRun; no data change; no credential exposed.", observed: "Wrote outcome=blocked, category=not_configured; work item count unchanged; test record removed afterwards.", status: "PASS", date: "2026-12-01" },
-  { id: "T10", name: "Repeat sync does not duplicate", expected: "Second run reports 0 inserts and no duplicate external ids.", observed: "Cannot run without a token.", status: "BLOCKED", date: "2026-12-01" },
+  { id: "T09", name: "Sync with no token", expected: "Records a blocked SyncRun; no data change; no credential exposed.", observed: "Wrote outcome=blocked, category=not_configured; work item count unchanged; test record removed afterwards. Run before a token existed.", status: "PASS", date: "2026-12-01" },
+  { id: "T10", name: "Repeat sync does not duplicate", expected: "Second run reports 0 inserts and no duplicate external ids.", observed: "First live sync inserted 3 items. A second run has not been executed yet.", status: "BLOCKED", date: "2026-12-01" },
   { id: "T11", name: "Second identity cannot write", expected: "A member's write attempt is refused by the entity rule.", observed: "Only one app user exists in this build.", status: "BLOCKED", date: "2026-12-01" },
   { id: "T12", name: "Mobile layout at 375px", expected: "No horizontal overflow; navigation reachable.", observed: "scrollWidth 375 vs clientWidth 375 on the overview.", status: "PASS", date: "2026-12-01" },
   { id: "T13", name: "Security scan", expected: "Scan run and findings reviewed.", observed: "Not run from this session.", status: "BLOCKED", date: "2026-12-01" },
-  { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored 20 rows.", status: "PASS", date: "2026-12-01" },
+  { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored the full set.", status: "PASS", date: "2026-12-01" },
+  { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. Task 1 Not started / Task 2 Done / Task 3 Stuck, all on My first project. 20 demo items and 5 demo boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
 ];
 
 export const runbooks = [
@@ -379,7 +380,7 @@ export const demoScript = [
 ];
 
 export const manualActions = [
-  { what: "Monday read-only API token", where: "Base44 Secrets page, name MONDAY_API_TOKEN", confirm: "The next sync run records success or a categorised failure." },
+  { what: "Monday read-only API token", where: "Base44 Secrets page, name MONDAY_API_TOKEN", confirm: "Done 2026-12-01: token set, first sync recorded success with 3 items." },
   { what: "Second app user (member role)", where: "App Users, invite an address you control", confirm: "Sign in as them: reads work, writes are refused." },
   { what: "Okta OIDC application", where: "Okta admin console plus Settings > Authentication", confirm: "A test user completes the sign-in round trip." },
   { what: "WhatsApp test channel", where: "Platform agent channel settings", confirm: "One approved test message round trips." },
@@ -394,7 +395,7 @@ export const limitations = {
     "No scheduled or event-driven sync in this build: sync is a manual admin action.",
   ],
   credentials: [
-    "No MONDAY_API_TOKEN, so the live path is written but never exercised end to end.",
+    "MONDAY_API_TOKEN is set and one live sync has run (3 items). Repeat-sync idempotency and rate-limit behaviour are still unexercised.",
     "No identity provider, so SSO is blocked rather than configured.",
     "No WhatsApp Business account, so the channel is not connected.",
     "No repository connected from this session, so CI is unverified.",
