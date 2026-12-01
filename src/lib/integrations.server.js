@@ -1,0 +1,340 @@
+// Server-only helpers for the external integrations. Imported only from server functions.
+// Secrets are read through the platform runtime; nothing here is ever bundled for the browser.
+import { secrets } from "base44:runtime";
+
+const MONDAY_API_URL = "https://api.monday.com/v2";
+const MONDAY_API_VERSION = "2024-10";
+const MONDAY_TIMEOUT_MS = 12000;
+
+// Fixed, explicitly-labelled demo location. Never inferred from the visitor.
+export const WEATHER_LOCATION = {
+  name: "Tokyo, Japan (fixed demo location)",
+  latitude: 35.6762,
+  longitude: 139.6503,
+};
+
+export const hasMondayToken = () => Boolean(secrets.get("MONDAY_API_TOKEN"));
+
+const sanitize = (value, max = 200) => String(value ?? "").replace(/\s+/g, " ").slice(0, max);
+
+class IntegrationError extends Error {
+  constructor(category, message) {
+    super(message);
+    this.category = category;
+  }
+}
+
+const categorize = (error) => {
+  if (error instanceof IntegrationError) return error.category;
+  const status = error?.status;
+  if (status === 401) return "auth";
+  if (status === 403) return "permission";
+  if (status === 429) return "rate_limit";
+  if (error?.name === "TimeoutError" || error?.name === "AbortError") return "timeout";
+  if (error instanceof SyntaxError) return "malformed_response";
+  return "network";
+};
+
+const SAFE_MESSAGES = {
+  auth: "Monday rejected the API token (401). The token is missing, expired or revoked.",
+  permission: "The token is valid but not allowed to read these boards (403). Check the token's board access.",
+  rate_limit: "Monday rate-limited the request (429). Wait and retry; the demo does not auto-retry writes.",
+  timeout: "The Monday API did not answer within 12s.",
+  malformed_response: "Monday returned a response this app could not parse.",
+  network: "Could not reach the Monday API.",
+  unknown: "Unexpected integration failure.",
+  not_configured: "No Monday API token is configured on the server.",
+};
+
+export const safeMessage = (category) => SAFE_MESSAGES[category] || SAFE_MESSAGES.unknown;
+
+async function mondayGraphql(token, query, variables) {
+  let response;
+  try {
+    response = await fetch(MONDAY_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: token,
+        "API-Version": MONDAY_API_VERSION,
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(MONDAY_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new IntegrationError(categorize(error), safeMessage(categorize(error)));
+  }
+
+  if (!response.ok) {
+    const category = categorize({ status: response.status });
+    throw new IntegrationError(category, safeMessage(category));
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new IntegrationError("malformed_response", safeMessage("malformed_response"));
+  }
+  if (Array.isArray(payload?.errors) && payload.errors.length) {
+    const message = sanitize(payload.errors[0]?.message, 160);
+    const category = /rate limit|complexity/i.test(message) ? "rate_limit" : "malformed_response";
+    throw new IntegrationError(category, safeMessage(category));
+  }
+  return payload?.data;
+}
+
+const columnText = (item, predicate) => {
+  const column = (item.column_values || []).find(predicate);
+  return column?.text ? sanitize(column.text, 80) : "";
+};
+
+const normalizeItem = (item, board) => ({
+  external_id: String(item.id),
+  board_external_id: String(board.id),
+  board_name: sanitize(board.name, 120),
+  title: sanitize(item.name, 240),
+  status: columnText(item, (c) => c.type === "color" || c.column?.title?.toLowerCase() === "status") || "Not started",
+  priority: columnText(item, (c) => c.column?.title?.toLowerCase() === "priority"),
+  owner: columnText(item, (c) => c.type === "people" || c.column?.title?.toLowerCase() === "owner"),
+  group_name: sanitize(item.group?.title, 80),
+  due_date: (columnText(item, (c) => c.type === "date") || "").slice(0, 10),
+  item_updated_at: item.updated_at || new Date().toISOString(),
+  data_source: "monday_live",
+});
+
+const STATUS_MAP = {
+  "in progress": "In progress",
+  working: "In progress",
+  done: "Done",
+  complete: "Done",
+  blocked: "Blocked",
+  stuck: "Stuck",
+  "not started": "Not started",
+};
+
+const normalizeStatus = (raw) => STATUS_MAP[String(raw || "").toLowerCase()] || "Not started";
+
+/**
+ * Read-only Monday.com sync: discover boards, page through items, normalize, then upsert.
+ * Never deletes local rows; an empty or partial read leaves existing data untouched.
+ */
+export async function syncMondayBoards({ asAdmin, triggeredBy }) {
+  const startedAt = new Date().toISOString();
+  const token = secrets.get("MONDAY_API_TOKEN");
+  const writeRun = (payload) => asAdmin.entities.SyncRun.create({ triggered_by: triggeredBy, ...payload });
+
+  if (!token) {
+    return writeRun({
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      source: "monday_api",
+      outcome: "blocked",
+      error_category: "not_configured",
+      error_summary: safeMessage("not_configured"),
+      triggered_by: triggeredBy,
+    });
+  }
+
+  let boards = [];
+  const items = [];
+  let partial = false;
+  let partialReason = "";
+
+  try {
+    const boardData = await mondayGraphql(
+      token,
+      `query { boards(limit: 25, state: active) { id name } }`,
+      {},
+    );
+    boards = Array.isArray(boardData?.boards) ? boardData.boards : [];
+
+    for (const board of boards) {
+      let cursor = null;
+      let pages = 0;
+      do {
+        const data = await mondayGraphql(
+          token,
+          `query ($board: ID!, $cursor: String) {
+             boards(ids: [$board]) {
+               id
+               name
+               items_page(limit: 100, cursor: $cursor) {
+                 cursor
+                 items {
+                   id
+                   name
+                   updated_at
+                   group { title }
+                   column_values { id text type column { title } }
+                 }
+               }
+             }
+           }`,
+          { board: String(board.id), cursor },
+        );
+        const page = data?.boards?.[0]?.items_page;
+        const pageItems = Array.isArray(page?.items) ? page.items : [];
+        for (const item of pageItems) items.push(normalizeItem(item, board));
+        cursor = page?.cursor || null;
+        pages += 1;
+      } while (cursor && pages < 10);
+    }
+  } catch (error) {
+    const category = categorize(error);
+    return writeRun({
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      source: "monday_api",
+      outcome: items.length ? "partial" : "failed",
+      inserted: 0,
+      updated: 0,
+      skipped: 0,
+      boards_processed: boards.length,
+      error_category: category,
+      error_summary: safeMessage(category),
+      triggered_by: triggeredBy,
+    });
+  }
+
+  if (!items.length) {
+    return writeRun({
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      source: "monday_api",
+      outcome: "partial",
+      inserted: 0,
+      updated: 0,
+      skipped: 0,
+      boards_processed: boards.length,
+      error_category: "none",
+      error_summary: "The API answered but returned no items. Local records were left untouched.",
+      triggered_by: triggeredBy,
+    });
+  }
+
+  // Upsert keyed on the stable external item id: repeats update, never duplicate.
+  const existing = await asAdmin.entities.WorkItem.filter({ data_source: "monday_live" }, { limit: 1000 });
+  const existingItems = Array.isArray(existing) ? existing : existing.items || [];
+  const byExternalId = new Map(existingItems.map((row) => [row.external_id, row]));
+
+  const toCreate = [];
+  const toUpdate = [];
+  let skipped = 0;
+
+  for (const item of items) {
+    const normalized = { ...item, status: normalizeStatus(item.status) };
+    const match = byExternalId.get(item.external_id);
+    if (match) {
+      if (match.item_updated_at === item.item_updated_at) {
+        skipped += 1;
+      } else {
+        toUpdate.push({ id: match.id, ...normalized });
+      }
+    } else {
+      toCreate.push(normalized);
+    }
+  }
+
+  if (toCreate.length) await asAdmin.entities.WorkItem.bulkCreate(toCreate);
+  if (toUpdate.length) await asAdmin.entities.WorkItem.bulkUpdate(toUpdate);
+
+  // Board metadata: upsert by external id as well.
+  const existingBoards = await asAdmin.entities.Board.filter({ data_source: "monday_live" }, { limit: 100 });
+  const boardRows = Array.isArray(existingBoards) ? existingBoards : existingBoards.items || [];
+  const boardByExternal = new Map(boardRows.map((row) => [row.external_id, row]));
+  for (const board of boards) {
+    const count = items.filter((i) => String(i.board_external_id) === String(board.id)).length;
+    const payload = {
+      name: sanitize(board.name, 120),
+      external_id: String(board.id),
+      data_source: "monday_live",
+      sync_state: "synced",
+      last_synced_at: new Date().toISOString(),
+      item_count: count,
+    };
+    const match = boardByExternal.get(String(board.id));
+    if (match) await asAdmin.entities.Board.update(match.id, payload);
+    else await asAdmin.entities.Board.create(payload);
+  }
+
+  const outcome = partial || skipped === items.length ? "partial" : "success";
+  return writeRun({
+    started_at: startedAt,
+    finished_at: new Date().toISOString(),
+    source: "monday_api",
+    outcome,
+    inserted: toCreate.length,
+    updated: toUpdate.length,
+    skipped,
+    boards_processed: boards.length,
+    error_category: "none",
+    error_summary: partial ? partialReason : "",
+    triggered_by: triggeredBy,
+  });
+}
+
+/** Public, credential-free weather read (Open-Meteo). Failures are returned, never thrown. */
+export async function fetchDemoWeather() {
+  const params = new URLSearchParams({
+    latitude: String(WEATHER_LOCATION.latitude),
+    longitude: String(WEATHER_LOCATION.longitude),
+    current: "temperature_2m,wind_speed_10m,weather_code",
+    timezone: "UTC",
+  });
+  const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) {
+      return {
+        ok: false,
+        error_category: categorize({ status: response.status }),
+        error_message: `Open-Meteo answered HTTP ${response.status}.`,
+        location: WEATHER_LOCATION.name,
+        source: "Open-Meteo (no credential)",
+      };
+    }
+    const payload = await response.json();
+    const current = payload?.current;
+    if (!current || typeof current.temperature_2m !== "number") {
+      return {
+        ok: false,
+        error_category: "malformed_response",
+        error_message: "Open-Meteo returned an unexpected payload.",
+        location: WEATHER_LOCATION.name,
+        source: "Open-Meteo (no credential)",
+      };
+    }
+    return {
+      ok: true,
+      temperature_c: current.temperature_2m,
+      wind_kmh: current.wind_speed_10m,
+      weather_code: current.weather_code,
+      observed_at: current.time,
+      fetched_at: new Date().toISOString(),
+      location: WEATHER_LOCATION.name,
+      source: "Open-Meteo (no credential)",
+    };
+  } catch (error) {
+    const category = categorize(error);
+    return {
+      ok: false,
+      error_category: category,
+      error_message:
+        category === "timeout" ? "Open-Meteo did not answer within 8s." : "Could not reach Open-Meteo.",
+      location: WEATHER_LOCATION.name,
+      source: "Open-Meteo (no credential)",
+    };
+  }
+}
+
+export const describeWeatherCode = (code) => {
+  if (code === 0) return "Clear sky";
+  if (code <= 3) return "Partly cloudy";
+  if (code <= 48) return "Fog";
+  if (code <= 67) return "Rain";
+  if (code <= 77) return "Snow";
+  if (code <= 82) return "Showers";
+  return "Thunderstorm";
+};

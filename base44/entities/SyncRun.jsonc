@@ -1,0 +1,117 @@
+{
+  "type": "object",
+  "name": "SyncRun",
+  "description": "One attempt to sync Monday.com data. Holds counts and a sanitized error summary only - never tokens or raw payloads.",
+  "properties": {
+    "started_at": {
+      "type": "string"
+    },
+    "finished_at": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "monday_api",
+        "demo_seed"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "failed",
+        "blocked"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red",
+        "gray"
+      ]
+    },
+    "inserted": {
+      "type": "number"
+    },
+    "updated": {
+      "type": "number"
+    },
+    "skipped": {
+      "type": "number"
+    },
+    "boards_processed": {
+      "type": "number"
+    },
+    "error_category": {
+      "type": "string",
+      "enum": [
+        "none",
+        "not_configured",
+        "auth",
+        "permission",
+        "rate_limit",
+        "timeout",
+        "malformed_response",
+        "network",
+        "unknown"
+      ],
+      "enumColors": [
+        "green",
+        "gray",
+        "red",
+        "red",
+        "yellow",
+        "yellow",
+        "red",
+        "red",
+        "gray"
+      ]
+    },
+    "error_summary": {
+      "type": "string"
+    },
+    "triggered_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "started_at",
+    "outcome"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

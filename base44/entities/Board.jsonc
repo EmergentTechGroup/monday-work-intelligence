@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "name": "Board",
+  "description": "A Monday.com board mirrored locally. Demo boards are synthetic; monday_live boards come from a verified sync.",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "external_id": {
+      "type": "string",
+      "description": "Monday board id, or a demo-* id for synthetic boards"
+    },
+    "data_source": {
+      "type": "string",
+      "enum": [
+        "demo",
+        "monday_live"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ]
+    },
+    "sync_state": {
+      "type": "string",
+      "enum": [
+        "demo",
+        "synced",
+        "stale",
+        "error",
+        "not_connected"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "yellow",
+        "red",
+        "gray"
+      ]
+    },
+    "last_synced_at": {
+      "type": "string"
+    },
+    "item_count": {
+      "type": "number"
+    },
+    "workspace_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "data_source"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

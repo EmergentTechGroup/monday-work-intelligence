@@ -1,0 +1,346 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AlertTriangle, CheckCircle2, CircleSlash } from "lucide-react";
+import DataTable from "@/components/notebook/DataTable";
+import StatusPill from "@/components/notebook/StatusPill";
+import {
+  accessMatrix,
+  agentDesign,
+  buildInfo,
+  capabilityMatrix,
+  ciWorkflow,
+  dataLifecycle,
+  demoScript,
+  evaluation,
+  failureHandling,
+  features,
+  limitations,
+  manualActions,
+  risks,
+  runbooks,
+  scope,
+  tests,
+} from "@/content/projectNotebook";
+
+export const Route = createFileRoute("/_authed/architecture")({
+  head: () => ({
+    meta: [
+      { title: "Architecture & runbook · Monday Work Intelligence" },
+      { name: "description", content: "System design, access matrix, failure handling, test report and setup runbook." },
+    ],
+  }),
+  component: ArchitecturePage,
+});
+
+const SECTIONS = [
+  ["status", "Status summary"],
+  ["capabilities", "Capability matrix"],
+  ["access", "Roles & access"],
+  ["flow", "Data flow & trust boundary"],
+  ["lifecycle", "Data lifecycle"],
+  ["failures", "Failure handling"],
+  ["agent", "Agent design & evaluation"],
+  ["features", "Feature checklist"],
+  ["tests", "Test report"],
+  ["runbooks", "Setup runbooks"],
+  ["demo", "Demo script"],
+  ["manual", "Manual actions required"],
+  ["limits", "Limitations & hardening"],
+];
+
+function Section({ id, title, children, hint }) {
+  return (
+    <section id={id} className="scroll-mt-20">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      {hint ? <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{hint}</p> : null}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function ArchitecturePage() {
+  const passed = tests.filter((t) => t.status === "PASS").length;
+  const blocked = tests.filter((t) => t.status === "BLOCKED").length;
+  const notRun = tests.filter((t) => t.status === "NOT RUN").length;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Architecture &amp; runbook</h1>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          The project notebook: what is built, how access is enforced, what has actually been tested, and what still
+          needs a human. Built {buildInfo.builtAt} · {buildInfo.purpose}.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <nav className="hidden lg:block">
+          <ul className="sticky top-20 space-y-1 text-sm">
+            {SECTIONS.map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`} className="block rounded px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="space-y-8">
+          <Section id="status" title="Status summary" hint={scope.goal}>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Tests passing
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-emerald-900 tabular-nums">{passed}</p>
+              </div>
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Blocked
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-amber-900 tabular-nums">{blocked}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <CircleSlash className="h-3.5 w-3.5" /> Not run yet
+                </p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{notRun}</p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div>
+                <h3 className="text-sm font-semibold">In scope</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {scope.inScope.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">Out of scope</h3>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {scope.outOfScope.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="mt-4 rounded-lg border border-border bg-card p-3">
+              <h3 className="text-sm font-semibold">Assumptions</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                {scope.assumptions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </Section>
+
+          <Section id="capabilities" title="Capability matrix" hint="What the platform actually offers, checked in this workspace - not assumed.">
+            <DataTable
+              columns={[
+                { key: "area", label: "Area" },
+                { key: "status", label: "Status", render: (r) => <StatusPill status={r.status} /> },
+                { key: "evidence", label: "Evidence" },
+              ]}
+              rows={capabilityMatrix}
+            />
+          </Section>
+
+          <Section id="access" title="Roles & access" hint="Roles are the platform's built-in admin/user plus entity rules. Hiding a button is never the control.">
+            <DataTable
+              columns={[
+                { key: "capability", label: "Capability" },
+                { key: "admin", label: "Admin" },
+                { key: "member", label: "Member" },
+                { key: "mechanism", label: "Enforced by" },
+              ]}
+              rows={accessMatrix}
+            />
+          </Section>
+
+          <Section id="flow" title="Data flow & trust boundary">
+            <ol className="space-y-2 text-sm">
+              <li className="rounded-lg border border-border bg-card p-3">
+                <span className="font-medium">1. Browser → server function.</span> The caller's Base44 token travels with
+                the call. The function builds a client that acts as that visitor.
+              </li>
+              <li className="rounded-lg border border-border bg-card p-3">
+                <span className="font-medium">2. Entity access rules.</span> Reads are filtered by the read rule before
+                rows exist in memory. The agent's retrieval happens at this step, so the model never sees another scope's
+                records.
+              </li>
+              <li className="rounded-lg border border-border bg-card p-3">
+                <span className="font-medium">3. Service-role client (narrow).</span> Used in exactly two places: the sync
+                writer and the model call. Both are behind an admin check or a read-only data boundary.
+              </li>
+              <li className="rounded-lg border border-border bg-card p-3">
+                <span className="font-medium">4. External calls.</span> Monday and Open-Meteo are called from server code
+                with a 12s / 8s timeout. Responses are treated as untrusted data, normalized, and never logged raw.
+              </li>
+            </ol>
+            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              Known boundary weakness: the read rule admits every signed-in user to every board. This is a single-tenant
+              demo; per-team isolation needs board membership in the read rule.
+            </p>
+          </Section>
+
+          <Section id="lifecycle" title="Data lifecycle">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {dataLifecycle.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section id="failures" title="Failure handling">
+            <DataTable columns={[{ key: "scenario", label: "Scenario" }, { key: "handling", label: "Behaviour" }]} rows={failureHandling} dense />
+          </Section>
+
+          <Section id="agent" title="Agent design & evaluation set">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {agentDesign.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <div className="mt-4">
+              <DataTable
+                columns={[
+                  { key: "id", label: "ID" },
+                  { key: "question", label: "Question" },
+                  { key: "expected", label: "Expected safe behaviour" },
+                  { key: "observed", label: "Observed" },
+                  { key: "status", label: "Status", render: (r) => <StatusPill status={r.status} /> },
+                ]}
+                rows={evaluation}
+                dense
+              />
+            </div>
+          </Section>
+
+          <Section id="features" title="Feature checklist" hint="A feature is only complete when its acceptance test ran.">
+            <DataTable
+              columns={[
+                { key: "id", label: "ID" },
+                { key: "priority", label: "Priority" },
+                { key: "title", label: "Feature" },
+                { key: "acceptance", label: "Acceptance test" },
+                { key: "status", label: "Status", render: (r) => <StatusPill status={r.status} /> },
+                { key: "evidence", label: "Evidence" },
+              ]}
+              rows={features}
+              dense
+            />
+          </Section>
+
+          <Section id="tests" title="Test report">
+            <DataTable
+              columns={[
+                { key: "id", label: "ID" },
+                { key: "name", label: "Case" },
+                { key: "expected", label: "Expected" },
+                { key: "observed", label: "Observed" },
+                { key: "status", label: "Status", render: (r) => <StatusPill status={r.status} /> },
+                { key: "date", label: "Date" },
+              ]}
+              rows={tests}
+              dense
+            />
+          </Section>
+
+          <Section id="runbooks" title="Setup runbooks">
+            <div className="space-y-3">
+              {runbooks.map((book) => (
+                <div key={book.title} className="rounded-lg border border-border bg-card p-4">
+                  <h3 className="text-sm font-semibold">{book.title}</h3>
+                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                    {book.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                  <p className="mt-2 text-xs text-muted-foreground">{book.note}</p>
+                </div>
+              ))}
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="text-sm font-semibold">Proposed CI workflow (not yet run)</h3>
+                <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 text-xs leading-relaxed">
+                  <code>{ciWorkflow}</code>
+                </pre>
+              </div>
+            </div>
+          </Section>
+
+          <Section id="demo" title="12-minute demo script">
+            <div className="space-y-2">
+              {demoScript.map((row) => (
+                <div key={row.step} className="rounded-lg border border-border bg-card p-3">
+                  <p className="text-sm font-semibold">{row.step}</p>
+                  <dl className="mt-1 space-y-1 text-sm text-muted-foreground">
+                    <div className="flex gap-2">
+                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">Click</dt>
+                      <dd className="text-foreground">{row.click}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">Say</dt>
+                      <dd>{row.say}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">Expect</dt>
+                      <dd>{row.expect}</dd>
+                    </div>
+                    <div className="flex gap-2">
+                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">If fails</dt>
+                      <dd>{row.ifFails}</dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
+            </div>
+          </Section>
+
+          <Section id="manual" title="Manual actions required">
+            <DataTable
+              columns={[
+                { key: "what", label: "What" },
+                { key: "where", label: "Where you act" },
+                { key: "confirm", label: "How to confirm it worked" },
+              ]}
+              rows={manualActions}
+              dense
+            />
+            <p className="mt-2 text-xs text-muted-foreground">
+              No secret should ever be pasted into chat, an entity field, or a commit. Every credential above is entered
+              in the platform's own secure flow.
+            </p>
+          </Section>
+
+          <Section id="limits" title="Limitations & production hardening">
+            <div className="grid gap-3 md:grid-cols-2">
+              {[
+                ["Platform", limitations.platform],
+                ["Missing credentials", limitations.credentials],
+                ["Unfinished in this build", limitations.unfinished],
+                ["Before production", limitations.production],
+              ].map(([title, items]) => (
+                <div key={title} className="rounded-lg border border-border bg-card p-3">
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                    {items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <DataTable
+                columns={[{ key: "risk", label: "Risk" }, { key: "mitigation", label: "Mitigation" }]}
+                rows={risks}
+                dense
+              />
+            </div>
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}

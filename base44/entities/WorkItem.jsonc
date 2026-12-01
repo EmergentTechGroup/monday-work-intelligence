@@ -1,0 +1,115 @@
+{
+  "type": "object",
+  "name": "WorkItem",
+  "description": "A normalized work item sourced from a Monday.com board (demo or monday_live). No sensitive fields are stored.",
+  "properties": {
+    "external_id": {
+      "type": "string",
+      "description": "Monday item id (upsert key), or demo-item-* for synthetic rows"
+    },
+    "board_external_id": {
+      "type": "string"
+    },
+    "board_name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Not started",
+        "In progress",
+        "Blocked",
+        "Stuck",
+        "Done"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "red",
+        "yellow",
+        "green"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "red"
+      ]
+    },
+    "owner": {
+      "type": "string"
+    },
+    "group_name": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, empty when the board has no date"
+    },
+    "item_updated_at": {
+      "type": "string",
+      "description": "Source-side last update timestamp (ISO)"
+    },
+    "data_source": {
+      "type": "string",
+      "enum": [
+        "demo",
+        "monday_live"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "data_source"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

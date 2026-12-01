@@ -1,0 +1,99 @@
+{
+  "type": "object",
+  "name": "IntegrationHealth",
+  "description": "Catalogue of external services with their documented connection state. Contains no credentials - only where a credential lives and what manual step is required.",
+  "properties": {
+    "service": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "data_source",
+        "public_api",
+        "identity",
+        "messaging",
+        "developer",
+        "platform"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "pink",
+        "yellow",
+        "gray"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "live_tested",
+        "configured_untested",
+        "mock",
+        "blocked",
+        "not_implemented"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "yellow",
+        "red",
+        "gray"
+      ]
+    },
+    "state_detail": {
+      "type": "string"
+    },
+    "credential_location": {
+      "type": "string"
+    },
+    "manual_step": {
+      "type": "string"
+    },
+    "next_step": {
+      "type": "string"
+    },
+    "last_verified_at": {
+      "type": "string"
+    },
+    "sort_order": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "service",
+    "state"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
