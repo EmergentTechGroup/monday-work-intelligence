@@ -53,7 +53,7 @@ function WorkItemDetail() {
     ["Due date", fmtDate(item.due_date)],
     ["Last updated (source)", fmtDateTime(item.item_updated_at)],
     ["External item id", item.external_id],
-    ["Data source", item.data_source === "monday_live" ? "Monday.com (live sync)" : "Synthetic demo data"],
+    ["Data source", item.data_source === "monday_live" ? "Monday.com (live sync)" : "Synthetic sample data"],
   ];
 
   return (
@@ -98,7 +98,7 @@ function WorkItemDetail() {
         ) : null}
 
         <p className="mt-5 text-xs text-muted-foreground">
-          Read-only: this demo never writes back to Monday.com. Only the fields this app stores are shown.
+          Read-only: this app never writes back to Monday.com. Only the fields this app stores are shown.
         </p>
       </div>
     </div>

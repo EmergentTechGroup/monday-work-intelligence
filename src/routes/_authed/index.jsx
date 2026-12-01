@@ -56,7 +56,7 @@ function Overview() {
           </p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <SourceBadge mode={mode} detail={mixed ? `${liveCount} live / ${total - liveCount} demo` : undefined} />
+          <SourceBadge mode={mode} detail={mixed ? `${liveCount} live / ${total - liveCount} sample` : undefined} />
           <p className="text-xs text-muted-foreground">
             {lastSync
               ? `Last sync: ${lastSync.outcome} · ${fmtDateTime(lastSync.finished_at || lastSync.started_at)}`
@@ -75,7 +75,7 @@ function Overview() {
         <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center">
           <p className="text-sm font-medium">No work items are visible to your account</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            This is the empty state. An admin can seed demo data or run a Monday.com sync.
+            This is the empty state. An admin can run a Monday.com sync.
           </p>
         </div>
       ) : (

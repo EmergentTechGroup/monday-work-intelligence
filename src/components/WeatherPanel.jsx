@@ -28,7 +28,7 @@ export default function WeatherPanel() {
             Outside data source
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Open-Meteo · no credential · fixed demo location, not your location
+            Open-Meteo · no credential · fixed location, not your location
           </p>
         </div>
         <button

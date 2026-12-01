@@ -42,7 +42,7 @@ const SECTIONS = [
   ["features", "Feature checklist"],
   ["tests", "Test report"],
   ["runbooks", "Setup runbooks"],
-  ["demo", "Demo script"],
+  ["walkthrough", "Walkthrough"],
   ["manual", "Manual actions required"],
   ["limits", "Limitations & hardening"],
 ];
@@ -180,7 +180,7 @@ function ArchitecturePage() {
             </ol>
             <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               Known boundary weakness: the read rule admits every signed-in user to every board. This is a single-tenant
-              demo; per-team isolation needs board membership in the read rule.
+              build; per-team isolation needs board membership in the read rule.
             </p>
           </Section>
 
@@ -269,7 +269,7 @@ function ArchitecturePage() {
             </div>
           </Section>
 
-          <Section id="demo" title="12-minute demo script">
+          <Section id="walkthrough" title="12-minute walkthrough">
             <div className="space-y-2">
               {demoScript.map((row) => (
                 <div key={row.step} className="rounded-lg border border-border bg-card p-3">

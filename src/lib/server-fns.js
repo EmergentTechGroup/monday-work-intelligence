@@ -130,7 +130,7 @@ export const askWorkAgent = createServerFn({ method: "POST" })
       return {
         status: "no_data",
         answer:
-          "No work items are visible to your account, so I cannot answer from work data. An admin can seed demo data or run a Monday.com sync.",
+          "No work items are visible to your account, so I cannot answer from work data. An admin can run a Monday.com sync.",
         citations: [],
         basis: "Visible record count was zero.",
         records_considered: 0,

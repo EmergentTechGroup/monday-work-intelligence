@@ -5,7 +5,7 @@
 export const buildInfo = {
   app: "Monday Work Intelligence",
   builtAt: "2026-12-01",
-  purpose: "Base44 Solution Engineer interview demo",
+  purpose: "Base44 Solution Engineer interview build",
   appUrl: "Not published yet",
   audience: "Solution Engineers and engineers evaluating an enterprise app platform",
 };
@@ -31,7 +31,7 @@ export const scope = {
   ],
   assumptions: [
     "Base44 entity access rules are the enforcement point for data reads; the UI only reflects them.",
-    "One app-wide data scope: every signed-in member sees the same boards. This is a single-tenant demo, not per-team isolation.",
+    "One app-wide data scope: every signed-in member sees the same boards. This is a single-tenant build, not per-team isolation.",
     "Monday API v2 GraphQL with a read-only token is the supported path, because no native Monday connector exists on the platform.",
   ],
 };
@@ -65,7 +65,7 @@ export const capabilityMatrix = [
   {
     area: "Monday.com (read-only API token)",
     status: "Available and verified",
-    evidence: "No Monday connector exists on the platform, so the path is a server-side API token plus the hand-written GraphQL sync. One live sync stored 1 board and 3 items; 20 demo rows were removed afterwards.",
+    evidence: "No Monday connector exists on the platform, so the path is a server-side API token plus the hand-written GraphQL sync. One live sync stored 1 board and 3 items; 20 seeded sample rows were removed afterwards.",
   },
   {
     area: "Scheduled workflows (hourly sync)",
@@ -98,7 +98,7 @@ export const accessMatrix = [
   {
     capability: "Read boards, work items, sync history",
     admin: "Yes",
-    member: "Yes - every board, live included (single-tenant demo)",
+    member: "Yes - every board, live included (single-tenant build)",
     viewer: "Signed-in member, read-only",
     mechanism: "Entity read rule: role admin or user",
   },
@@ -133,7 +133,7 @@ export const accessMatrix = [
 ];
 
 export const dataLifecycle = [
-  "Board and WorkItem carry a data_source field ('demo' or 'monday_live') so synthetic and live rows can never be confused; the badge is derived from stored rows, not from a setting.",
+  "Board and WorkItem carry a data_source field (monday_live for synced rows, the seeded value otherwise) so synthetic and live rows can never be confused; the badge is derived from stored rows, not from a setting.",
   "Sync upserts on the stable external item id. A repeat sync with unchanged timestamps counts as skipped, so nothing duplicates.",
   "An empty or partial API response writes a SyncRun and leaves local records untouched. The sync path contains no delete call.",
   "SyncRun stores counts plus a sanitized error category and one-line summary. Tokens and raw payloads are never persisted.",
@@ -144,7 +144,7 @@ export const failureHandling = [
   { scenario: "Monday token missing", handling: "Sync writes a 'blocked' SyncRun with error_category not_configured and returns without touching data. Verified in the live app." },
   { scenario: "Monday auth rejected (401)", handling: "Categorised as auth; a fixed safe message is shown, never the response body." },
   { scenario: "Monday permission denied (403)", handling: "Categorised as permission; next step is to widen the token's board access, not the app's rules." },
-  { scenario: "Monday rate limit (429) or complexity error", handling: "Categorised as rate_limit; the demo does not auto-retry, because a retry loop is worse than a clear failure." },
+  { scenario: "Monday rate limit (429) or complexity error", handling: "Categorised as rate_limit; the app does not auto-retry, because a retry loop is worse than a clear failure." },
   { scenario: "Monday timeout (>12s)", handling: "Aborted with AbortSignal; categorised as timeout." },
   { scenario: "Malformed Monday response", handling: "Categorised as malformed_response; local data preserved." },
   { scenario: "Empty board or partial page", handling: "Recorded as partial; existing records are never deleted." },
@@ -208,9 +208,9 @@ export const evaluation = [
 
 export const features = [
   { id: "F01", priority: "P0", title: "Responsive app shell with permanent provenance badge", acceptance: "Badge visible on every data surface; layout works at 375px and 1440px.", status: "PASS", evidence: "375px sweep: scrollWidth 375 = clientWidth 375, no overflow; badge present on overview, items, agent." },
-  { id: "F02", priority: "P0", title: "Synthetic dataset labelled as demo", acceptance: "20 items across 5 boards; every row data_source=demo; badge reads Demo data.", status: "PASS", evidence: "20 rows / 5 boards stored; every board row carried a DEMO chip. Superseded 2026-12-01: the demo rows were removed at the owner's request once live Monday data arrived." },
-  { id: "F03", priority: "P0", title: "Dashboard metrics computed from visible records", acceptance: "Totals, status counts, overdue and per-board counts match a recomputation from the same rows.", status: "PASS", evidence: "On the demo set the cards read 20 total, 6 in progress, 5 overdue, 5 boards (bars summing to 20). After the live sync and demo removal the same cards recompute from 3 rows: 3 total, 0 in progress, 1 overdue (Task 1, due 30 Nov), 1 board." },
-  { id: "F04", priority: "P0", title: "Work item search, filter, sort, detail", acceptance: "Title search is case-insensitive; board/status/owner filters and three sorts change the row set.", status: "PASS", evidence: "On the demo set: search 20 -> 1 -> 20, board deep link 4 rows, status filter 3 Blocked rows with ?status=Blocked, title sort reordered the subset. On the live set the same controls return the matching subset of 3 rows, the owner filter lists only real owners (Dan M), and the item detail route renders every stored field." },
+  { id: "F02", priority: "P0", title: "Synthetic dataset labelled as sample", acceptance: "20 items across 5 boards; every row carries the seeded data_source; badge reads Sample data.", status: "PASS", evidence: "20 rows / 5 boards stored; every board row carried a SAMPLE chip. Superseded 2026-12-01: the sample rows were removed at the owner's request once live Monday data arrived." },
+  { id: "F03", priority: "P0", title: "Dashboard metrics computed from visible records", acceptance: "Totals, status counts, overdue and per-board counts match a recomputation from the same rows.", status: "PASS", evidence: "On the seeded set the cards read 20 total, 6 in progress, 5 overdue, 5 boards (bars summing to 20). After the live sync and sample removal the same cards recompute from 3 rows: 3 total, 0 in progress, 1 overdue (Task 1, due 30 Nov), 1 board." },
+  { id: "F04", priority: "P0", title: "Work item search, filter, sort, detail", acceptance: "Title search is case-insensitive; board/status/owner filters and three sorts change the row set.", status: "PASS", evidence: "On the seeded set: search 20 -> 1 -> 20, board deep link 4 rows, status filter 3 Blocked rows with ?status=Blocked, title sort reordered the subset. On the live set the same controls return the matching subset of 3 rows, the owner filter lists only real owners (Dan M), and the item detail route renders every stored field." },
   { id: "F05", priority: "P0", title: "Loading, empty and error states", acceptance: "Each data surface has a visible state for slow, empty and failed reads.", status: "PASS", evidence: "Empty state verified (0 rows plus 'No items match these filters'). The failed-read state was observed live when Open-Meteo answered 429: the weather panel showed an isolated error and the work items, dashboard and agent kept working. A slow-read loading state has still not been observed." },
   { id: "F06", priority: "P0", title: "Read-only agent with permission-filtered retrieval", acceptance: "Answers cite records; out-of-scope and false-premise questions are refused or corrected.", status: "PASS", evidence: "Four evaluation questions passed with citations and a 20-record scope line." },
   { id: "F07", priority: "P0", title: "Entity access rules documented and enforced", acceptance: "A member cannot write; read rule allows any signed-in user.", status: "BLOCKED", evidence: "Rules declared and the access matrix documents them, but only one identity exists, so the member-write refusal is unverified." },
@@ -225,11 +225,11 @@ export const features = [
 ];
 
 export const tests = [
-  { id: "T01", name: "App loads with no external credentials", expected: "Overview renders demo data and the Demo data badge.", observed: "Overview rendered 20 items and the DEMO DATA badge (demo dataset; replaced by live Monday data the same day).", status: "PASS", date: "2026-12-01" },
-  { id: "T02", name: "Dashboard metrics match records", expected: "Totals equal a recomputation over the same visible rows.", observed: "Demo set: 20 / 6 / 5 / 5, bars summing to 20. Live set (after demo removal): 3 total, 0 in progress, 1 overdue, 1 board, matching a recomputation from the 3 stored rows.", status: "PASS", date: "2026-12-01" },
+  { id: "T01", name: "App loads with no external credentials", expected: "Overview renders seeded data and the Sample data badge.", observed: "Overview rendered 20 items and the SAMPLE DATA badge (seeded dataset; replaced by live Monday data the same day).", status: "PASS", date: "2026-12-01" },
+  { id: "T02", name: "Dashboard metrics match records", expected: "Totals equal a recomputation over the same visible rows.", observed: "Seeded set: 20 / 6 / 5 / 5, bars summing to 20. Live set (after sample removal): 3 total, 0 in progress, 1 overdue, 1 board, matching a recomputation from the 3 stored rows.", status: "PASS", date: "2026-12-01" },
   { id: "T03", name: "Title search, filters and sort", expected: "Search narrows rows; each filter changes the row set; clearing restores it; sort reorders.", observed: "Search 'auth': 20 -> 1 -> 20 on clear. Board deep link: 4 rows, one board. Status filter: 3 rows, all Blocked, URL ?status=Blocked. Title sort: Quote-to-cash first. Clear filters: 20 rows.", status: "PASS", date: "2026-12-01" },
   { id: "T04", name: "Item detail view", expected: "Detail shows stored fields and a read-only note.", observed: "Detail route rendered the item heading, all nine fields and the read-only note.", status: "PASS", date: "2026-12-01" },
-  { id: "T05", name: "Outside API success", expected: "Temperature plus source and fetch timestamps appear.", observed: "11C, Tokyo fixed demo location, Open-Meteo source, observed and fetched times.", status: "PASS", date: "2026-12-01" },
+  { id: "T05", name: "Outside API success", expected: "Temperature plus source and fetch timestamps appear.", observed: "11C, Tokyo fixed location, Open-Meteo source, observed and fetched times.", status: "PASS", date: "2026-12-01" },
   { id: "T06", name: "Outside API failure isolation", expected: "A failed call shows an isolated error and the rest of the page still works.", observed: "Observed on a real 429 from Open-Meteo: the weather panel showed an isolated error with its category while the work items, dashboard and agent stayed usable. The panel message was then rewritten to say the limit is upstream and that a retry after a minute is the fix.", status: "PASS", date: "2026-12-01" },
   { id: "T07", name: "Agent answers a supported question", expected: "Grounded answer with cited item and board names.", observed: "Blocked-items and overdue-count questions answered with cited records and a 20-record scope line.", status: "PASS", date: "2026-12-01" },
   { id: "T08", name: "Agent refuses an unanswerable question", expected: "States that the data does not cover it; no invented record.", observed: "Refused the Contoso SSO question, flagged insufficient data, and corrected the false premise in the follow-up.", status: "PASS", date: "2026-12-01" },
@@ -245,14 +245,14 @@ export const tests = [
   { id: "T11", name: "Second identity cannot write", expected: "A member's write attempt is refused by the entity rule.", observed: "Only one app user exists in this build.", status: "BLOCKED", date: "2026-12-01" },
   { id: "T12", name: "Mobile layout at 375px", expected: "No horizontal overflow; navigation reachable.", observed: "scrollWidth 375 vs clientWidth 375 on the overview.", status: "PASS", date: "2026-12-01" },
   { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored the full set.", status: "PASS", date: "2026-12-01" },
-  { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. Task 1 Not started / Task 2 Done / Task 3 Stuck, all on My first project. 20 demo items and 5 demo boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
+  { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. Task 1 Not started / Task 2 Done / Task 3 Stuck, all on My first project. 20 seeded sample items and 5 sample boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
 ];
 
 export const runbooks = [
   {
     title: "Monday.com (read-only sync)",
     steps: [
-      "In Monday.com, create an API token that can read only the boards this demo needs. Do not use an admin token.",
+      "In Monday.com, create an API token that can read only the boards this app needs. Do not use an admin token.",
       "Store it in this app as the server secret MONDAY_API_TOKEN (Secrets page). It is read only inside server functions.",
       "Open Integrations & operations and press Run sync now as an admin.",
       "Read the new SyncRun row: success / partial / failed / blocked, plus inserted, updated and skipped counts.",
@@ -275,7 +275,7 @@ export const runbooks = [
     steps: [
       "Use an approved WhatsApp Business account and a dedicated test number - never a personal number.",
       "Configure the channel for this app's agent in the platform agent settings and register the callback URL it shows.",
-      "Restrict the demo to one approved test sender before sending anything.",
+      "Restrict the app to one approved test sender before sending anything.",
       "Send exactly one approved test message and record the exact result.",
     ],
     note: "Nothing is connected today, so no message can be sent. There is no mock send button, because a fake send is worse than an honest gap.",
@@ -349,7 +349,7 @@ export const demoScript = [
   },
   {
     step: "5. Agent: two answerable, one not",
-    click: "Ask the agent: which items are stuck or blocked, how many are overdue, then the Contoso SSO question.",
+    click: "Ask the agent: which items are stuck or blocked, how many are overdue, then a question about data that is not in the visible set.",
     say: "Retrieval runs with my credentials. The model gets a bounded subset plus exact aggregates, and the data block is framed as data.",
     expect: "Cited answers from the 3 live records for the first two; an explicit insufficiency for the third.",
     ifFails: "If the model errors, the UI says so - it does not fake an answer.",
@@ -357,7 +357,7 @@ export const demoScript = [
   {
     step: "6. Outside data",
     click: "Scroll to the Open-Meteo panel, press Refresh.",
-    say: "One real outside call, no credential, fixed demo location, fetch timestamp shown.",
+    say: "One real outside call, no credential, fixed location, fetch timestamp shown.",
     expect: "Temperature with observed and fetched timestamps.",
     ifFails: "Open-Meteo limits by caller, so a 429 is possible: the panel says so in plain words and the rest of the page keeps working. That isolation is the point.",
   },

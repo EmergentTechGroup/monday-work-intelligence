@@ -55,8 +55,7 @@ export default function AppShell() {
         </Link>
         <NavList />
         <div className="mt-auto rounded-md border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">Interview demo build</p>
-          <p className="mt-1">Every connection state here reflects what is actually configured.</p>
+          <p>Every connection state here reflects what is actually configured.</p>
         </div>
       </aside>
 

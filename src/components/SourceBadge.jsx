@@ -18,7 +18,7 @@ export default function SourceBadge({ mode = "demo", className, detail }) {
       )}
     >
       {live ? <Radio className="h-3.5 w-3.5" /> : <Database className="h-3.5 w-3.5" />}
-      {live ? "Live Monday.com data" : "Demo data"}
+      {live ? "Live Monday.com data" : "Sample data"}
       {detail ? <span className="font-normal normal-case tracking-normal text-current/70">· {detail}</span> : null}
     </span>
   );

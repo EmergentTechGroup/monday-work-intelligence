@@ -27,7 +27,7 @@ export default function BoardSummary({ boards, items }) {
                     : "border-amber-200 bg-amber-50 text-amber-800"
                 }`}
               >
-                {board.data_source === "monday_live" ? "live" : "demo"}
+                {board.data_source === "monday_live" ? "live" : "sample"}
               </span>
               <span className="w-6 rounded-full bg-secondary px-2 py-0.5 text-center text-xs font-medium tabular-nums">
                 {count}

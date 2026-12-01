@@ -9,10 +9,9 @@ import { fmtDateTime } from "@/lib/format";
 const SUGGESTIONS = [
   "Which items are blocked, and who owns them?",
   "How many items are overdue and which boards are they on?",
-  "Summarize the Platform Delivery work that is in progress.",
-  "What is the status of the Okta SSO migration for Contoso?",
-  "Show me items owned by someone on the Sales team.",
-  "Why was the Northwind workspace handover marked Done?",
+  "Summarize the work on My first project.",
+  "What is the status of each item on My first project?",
+  "Which items are due soon and who owns them?",
 ];
 
 export default function AgentChat() {

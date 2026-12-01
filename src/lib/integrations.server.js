@@ -6,9 +6,9 @@ const MONDAY_API_URL = "https://api.monday.com/v2";
 const MONDAY_API_VERSION = "2024-10";
 const MONDAY_TIMEOUT_MS = 12000;
 
-// Fixed, explicitly-labelled demo location. Never inferred from the visitor.
+// Fixed, explicitly-labelled location. Never inferred from the visitor.
 export const WEATHER_LOCATION = {
-  name: "Tokyo, Japan (fixed demo location)",
+  name: "Tokyo, Japan (fixed location)",
   latitude: 35.6762,
   longitude: 139.6503,
 };
@@ -38,7 +38,7 @@ const categorize = (error) => {
 const SAFE_MESSAGES = {
   auth: "Monday rejected the API token (401). The token is missing, expired or revoked.",
   permission: "The token is valid but not allowed to read these boards (403). Check the token's board access.",
-  rate_limit: "Monday rate-limited the request (429). Wait and retry; the demo does not auto-retry writes.",
+  rate_limit: "Monday rate-limited the request (429). Wait and retry; this app does not auto-retry writes.",
   timeout: "The Monday API did not answer within 12s.",
   malformed_response: "Monday returned a response this app could not parse.",
   network: "Could not reach the Monday API.",
