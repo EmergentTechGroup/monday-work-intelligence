@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import StatCard from "@/components/StatCard";
 import SourceBadge from "@/components/SourceBadge";
 import WeatherPanel from "@/components/WeatherPanel";
+import ConnectionHealth from "@/components/overview/ConnectionHealth";
 import StatusBars from "@/components/overview/StatusBars";
 import BoardSummary from "@/components/overview/BoardSummary";
 import RecentItems from "@/components/overview/RecentItems";
@@ -115,32 +116,7 @@ function Overview() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <WeatherPanel />
-        <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="text-sm font-semibold">Connection health</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Full detail, including what still needs a manual step, lives in Integrations &amp; operations.
-          </p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li className="flex items-center justify-between gap-2">
-              <span>Monday.com</span>
-              <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700">
-                blocked · no token
-              </span>
-            </li>
-            <li className="flex items-center justify-between gap-2">
-              <span>Open-Meteo</span>
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
-                live · see panel
-              </span>
-            </li>
-            <li className="flex items-center justify-between gap-2">
-              <span>Work agent</span>
-              <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800">
-                read-only · see evaluation
-              </span>
-            </li>
-          </ul>
-        </section>
+        <ConnectionHealth lastSync={lastSync} />
       </div>
     </div>
   );

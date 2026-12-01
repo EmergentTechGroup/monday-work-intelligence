@@ -122,7 +122,35 @@ const normalizeStatus = (raw) => STATUS_MAP[String(raw || "").toLowerCase()] || 
 export async function syncMondayBoards({ asAdmin, triggeredBy }) {
   const startedAt = new Date().toISOString();
   const token = secrets.get("MONDAY_API_TOKEN");
-  const writeRun = (payload) => asAdmin.entities.SyncRun.create({ triggered_by: triggeredBy, ...payload });
+  // The service card is derived from the last real run, so it can never drift from what happened.
+  const markHealth = async ({ outcome, error_summary, inserted = 0, updated = 0, skipped = 0, boards_processed = 0 }) => {
+    const state = outcome === "success" ? "live_tested" : outcome === "blocked" ? "blocked" : "configured_untested";
+    const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+    const detail =
+      outcome === "success"
+        ? `Live. Last sync ${stamp}Z: ${boards_processed} board(s), ${inserted} inserted, ${updated} updated, ${skipped} skipped.`
+        : outcome === "blocked"
+          ? "No Monday API token is present on the server, so the sync cannot read the live API."
+          : `Configured, but the last run ended ${outcome}: ${error_summary || "no summary recorded"}.`;
+    try {
+      const rows = await asAdmin.entities.IntegrationHealth.filter({ service: { $regex: "monday", $options: "i" } });
+      for (const row of rows) {
+        await asAdmin.entities.IntegrationHealth.update(row.id, {
+          state,
+          state_detail: detail,
+          last_verified_at: new Date().toISOString(),
+        });
+      }
+    } catch {
+      // The SyncRun row is the record of truth; a failed card update must not fail the sync.
+    }
+  };
+
+  const writeRun = async (payload) => {
+    const run = await asAdmin.entities.SyncRun.create({ triggered_by: triggeredBy, ...payload });
+    await markHealth(payload);
+    return run;
+  };
 
   if (!token) {
     return writeRun({
@@ -258,7 +286,8 @@ export async function syncMondayBoards({ asAdmin, triggeredBy }) {
     else await asAdmin.entities.Board.create(payload);
   }
 
-  const outcome = partial || skipped === items.length ? "partial" : "success";
+  // An unchanged re-run is a success with everything skipped; only a real read problem is "partial".
+  const outcome = partial ? "partial" : "success";
   return writeRun({
     started_at: startedAt,
     finished_at: new Date().toISOString(),
@@ -290,7 +319,10 @@ export async function fetchDemoWeather() {
       return {
         ok: false,
         error_category: categorize({ status: response.status }),
-        error_message: `Open-Meteo answered HTTP ${response.status}.`,
+        error_message:
+          response.status === 429
+            ? "Open-Meteo rate-limited this request (HTTP 429). It limits by caller and the free endpoint is shared, so wait a minute and press Refresh."
+            : `Open-Meteo answered HTTP ${response.status}.`,
         location: WEATHER_LOCATION.name,
         source: "Open-Meteo (no credential)",
       };

@@ -49,18 +49,21 @@ function OperationsPage() {
     },
   });
 
-  const mondayOverride = state
-    ? {
-        state: state.monday_token_configured ? "configured_untested" : "blocked",
-        detail: state.monday_token_configured
-          ? "A server-side Monday API token is present, but no successful live read has been recorded yet. Run a sync to test it."
-          : "No Monday API token is present on the server. The sync path exists but has never run against the live API.",
-      }
-    : null;
+  // Only a missing credential overrides the stored state; otherwise the card shows what the last run recorded.
+  const mondayOverride =
+    state && !state.monday_token_configured
+      ? {
+          state: "blocked",
+          detail: "No Monday API token is present on the server. The sync path exists but cannot read the live API.",
+        }
+      : undefined;
 
   const onSync = async () => {
     const result = await sync();
-    if (result.outcome === "success") toast.success(`Sync completed: ${result.inserted} inserted, ${result.updated} updated.`);
+    if (result.outcome === "success")
+      toast.success(
+        `Sync completed: ${result.inserted} inserted, ${result.updated} updated, ${result.skipped ?? 0} skipped.`,
+      );
     else toast.warning(`Sync ${result.outcome}: ${result.message}`);
     queryClient.invalidateQueries({ queryKey: ["sync-runs"] });
     queryClient.invalidateQueries({ queryKey: ["work-items"] });

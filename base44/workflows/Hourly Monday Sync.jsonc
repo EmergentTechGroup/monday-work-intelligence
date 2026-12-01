@@ -1,0 +1,46 @@
+{
+  "name": "Hourly Monday Sync",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "hourly_monday_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_monday_sync": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/sync-monday",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Run Monday sync",
+            "description": "Hourly read-only sync"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Runs the read-only Monday.com sync every hour at :00 so work items stay current without an admin pressing the button. The admin button stays available for an immediate refresh.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}
