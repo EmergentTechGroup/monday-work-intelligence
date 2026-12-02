@@ -39,7 +39,7 @@ export const getWeather = createServerFn({ method: "GET" })
  */
 export const getOutsideContext = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(() => readOutsideContext());
+  .handler(({ context }) => readOutsideContext({ base44: context.getBase44() }));
 
 /** Manual, read-only Monday.com sync. Writes a SyncRun record with counts and a sanitized error. */
 export const runMondaySync = createServerFn({ method: "POST" })

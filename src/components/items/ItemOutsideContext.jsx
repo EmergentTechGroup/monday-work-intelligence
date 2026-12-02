@@ -56,7 +56,12 @@ export default function ItemOutsideContext({ item }) {
   }
 
   if (data && data.ok === false) {
-    return <p className="mt-2 text-sm text-muted-foreground">Outside data could not be loaded just now.</p>;
+    return (
+      <p className="mt-2 text-sm text-muted-foreground">
+        Outside data could not be loaded just now
+        {data.error_category ? ` (${data.error_category})` : ""}.
+      </p>
+    );
   }
 
   return <p className="mt-2 text-sm text-muted-foreground">No calendar or weather risk found.</p>;

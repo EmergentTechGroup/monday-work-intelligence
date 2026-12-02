@@ -134,7 +134,8 @@ function TodayPage() {
       />
 
       <p className="text-xs text-muted-foreground">
-        Outside data: Nager.Date holidays and Open-Meteo forecast. No keys used.
+        Outside data: Nager.Date holidays and Open-Meteo forecast, with a National Weather Service fallback. No keys
+        used.
       </p>
 
       <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />
