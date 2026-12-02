@@ -142,15 +142,15 @@ jobs:
     steps:
       - name: POST the deploy event to the app webhook
         env:
-          WEBHOOK_URL: ${{ secrets.BASE44_DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_URL: https://monday-work-wise.base44.app/functions/githubWebhook
           WEBHOOK_SECRET: ${{ secrets.BASE44_WEBHOOK_SECRET }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          if [ -z "$WEBHOOK_URL" ] || [ -z "$WEBHOOK_SECRET" ]; then
-            echo "BASE44_DEPLOY_WEBHOOK_URL or BASE44_WEBHOOK_SECRET is unset; skipping the notification."
+          if [ -z "$WEBHOOK_SECRET" ]; then
+            echo "BASE44_WEBHOOK_SECRET is unset; skipping the notification."
             exit 0
           fi
           payload=$(jq -cn --arg repo "$REPO" --arg sha "$SHA" --arg actor "$ACTOR" --arg message "$MESSAGE" \
