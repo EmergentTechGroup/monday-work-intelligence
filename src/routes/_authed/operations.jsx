@@ -4,9 +4,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Loader2, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
-import { getIntegrationState, runMondaySync } from "@/lib/server-fns";
+import { getIntegrationState, getOutsideContext, runMondaySync } from "@/lib/server-fns";
 import { useAuth } from "@/lib/AuthContext";
 import PageHeader from "@/components/PageHeader";
+import ReadinessPanel from "@/components/operations/ReadinessPanel";
 import ServiceCard from "@/components/operations/ServiceCard";
 import SyncHistory from "@/components/operations/SyncHistory";
 import DeploymentEvents from "@/components/operations/DeploymentEvents";
@@ -30,10 +31,19 @@ function OperationsPage() {
 
   const checkState = useServerFn(getIntegrationState);
   const sync = useServerFn(runMondaySync);
+  const fetchOutside = useServerFn(getOutsideContext);
 
   const { data: state } = useQuery({
     queryKey: ["integration-state"],
     queryFn: () => checkState(),
+  });
+
+  // Never throws: the payload carries ok/error_category, which is what the readiness row reports.
+  const { data: outside } = useQuery({
+    queryKey: ["outside-context", "operations"],
+    queryFn: () => fetchOutside(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 
   const { data: health = [] } = useQuery({
@@ -95,6 +105,15 @@ function OperationsPage() {
       <PageHeader
         title="Integrations & operations"
         subtitle="Each service reports its real state; no credential values or raw payloads are shown on this page."
+      />
+
+      <ReadinessPanel
+        health={health}
+        latestRun={runs[0]}
+        state={state}
+        user={user}
+        deploys={deploys}
+        outside={outside}
       />
 
       <section className="rounded-lg border border-border bg-card p-4">
