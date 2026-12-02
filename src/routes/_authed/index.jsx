@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CalendarClock, FolderKanban, ListChecks } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AlertTriangle, CalendarClock, FolderKanban, ListChecks, ShieldAlert } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
@@ -8,10 +8,12 @@ import SourceBadge from "@/components/SourceBadge";
 import WeatherPanel from "@/components/WeatherPanel";
 import ConnectionHealth from "@/components/overview/ConnectionHealth";
 import StatusBars from "@/components/overview/StatusBars";
-import BoardSummary from "@/components/overview/BoardSummary";
+import BoardTable from "@/components/overview/BoardTable";
+import OwnerList from "@/components/overview/OwnerList";
 import RecentItems from "@/components/overview/RecentItems";
 import WhatThisAppDoes from "@/components/overview/WhatThisAppDoes";
 import { useSourceMode } from "@/lib/useSourceMode";
+import { needsAttention } from "@/lib/attention";
 import { fmtDateTime, isOverdue } from "@/lib/format";
 
 export const Route = createFileRoute("/_authed/")({
@@ -47,6 +49,7 @@ function Overview() {
   const inProgress = items.filter((i) => i.status === "In progress").length;
   const overdue = items.filter((i) => isOverdue(i)).length;
   const liveCount = items.filter((i) => i.data_source === "monday_live").length;
+  const attentionCount = items.filter((item) => needsAttention(item)).length;
 
   return (
     <div className="space-y-6">
@@ -68,8 +71,8 @@ function Overview() {
       <WhatThisAppDoes />
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-lg border border-border bg-card" />
           ))}
         </div>
@@ -82,7 +85,7 @@ function Overview() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
             <StatCard label="Visible work items" value={total} hint={`${boards.length} boards`} icon={ListChecks} />
             <StatCard label="In progress" value={inProgress} hint="Currently being worked" icon={CalendarClock} />
             <StatCard
@@ -92,17 +95,40 @@ function Overview() {
               icon={AlertTriangle}
               tone={overdue ? "danger" : "good"}
             />
+            <Link to="/today" className="block rounded-lg transition-shadow hover:shadow-sm">
+              <StatCard
+                label="Needs attention"
+                value={attentionCount}
+                hint="Open the Today list"
+                icon={ShieldAlert}
+                tone={attentionCount ? "default" : "ink"}
+              />
+            </Link>
             <StatCard label="Boards" value={boards.length} hint={`${liveCount} live-sourced items`} icon={FolderKanban} />
           </div>
+
+          <section className="rounded-lg border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <h2 className="text-sm font-semibold">By board</h2>
+              <span className="text-xs text-muted-foreground">Open items only</span>
+            </div>
+            <BoardTable boards={boards} items={items} />
+          </section>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="rounded-lg border border-border bg-card p-4">
               <h2 className="mb-3 text-sm font-semibold">Items by status</h2>
               <StatusBars items={items} />
+              <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                Blocked and Stuck count as at risk.
+              </p>
             </section>
-            <section className="rounded-lg border border-border bg-card p-4">
-              <h2 className="mb-3 text-sm font-semibold">Items by board</h2>
-              <BoardSummary boards={boards} items={items} />
+            <section className="rounded-lg border border-border bg-card">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <h2 className="text-sm font-semibold">By owner</h2>
+                <span className="text-xs text-muted-foreground">Top 5 by open items</span>
+              </div>
+              <OwnerList items={items} />
             </section>
           </div>
 
