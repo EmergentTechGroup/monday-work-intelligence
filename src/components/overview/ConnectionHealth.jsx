@@ -27,7 +27,7 @@ export default function ConnectionHealth({ lastSync }) {
   return (
     <section className="rounded-lg border border-border bg-card p-4">
       <h2 className="text-sm font-semibold">Connection health</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         Monday.com reflects the latest recorded sync run, not a setting. Full detail, including what still needs a manual
         step, lives in Integrations &amp; operations.
       </p>
@@ -35,7 +35,7 @@ export default function ConnectionHealth({ lastSync }) {
         {rows.map((row) => (
           <li key={row.service} className="flex items-center justify-between gap-2">
             <span>{row.service}</span>
-            <span className={`rounded-full border px-2 py-0.5 text-xs ${TONES[row.tone]}`}>{row.label}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-sm ${TONES[row.tone]}`}>{row.label}</span>
           </li>
         ))}
       </ul>

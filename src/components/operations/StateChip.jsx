@@ -11,7 +11,7 @@ const MAP = {
 export default function StateChip({ state }) {
   const entry = MAP[state] || MAP.not_implemented;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium", entry.className)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-sm font-medium", entry.className)}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {entry.label}
     </span>

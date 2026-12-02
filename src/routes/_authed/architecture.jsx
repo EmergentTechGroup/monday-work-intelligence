@@ -79,7 +79,7 @@ function ArchitecturePage() {
       <section id="purpose" className="scroll-mt-20">
         <h2 className="text-lg font-semibold tracking-tight">Purpose</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{mission}</p>
-        <p className="mt-2 text-xs text-muted-foreground">Built {buildInfo.builtAt}.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Built {buildInfo.builtAt}.</p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
@@ -99,19 +99,19 @@ function ArchitecturePage() {
           <Section id="status" title="Status summary" hint={scope.goal}>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-800">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-800">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Tests passing
                 </p>
                 <p className="mt-1 text-2xl font-semibold text-emerald-900 tabular-nums">{passed}</p>
               </div>
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800">
                   <AlertTriangle className="h-3.5 w-3.5" /> Blocked
                 </p>
                 <p className="mt-1 text-2xl font-semibold text-amber-900 tabular-nums">{blocked}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                   <CircleSlash className="h-3.5 w-3.5" /> Not run yet
                 </p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">{notRun}</p>
@@ -234,10 +234,10 @@ function ArchitecturePage() {
           >
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Webhook endpoint</p>
-                <p className="mt-1 break-all font-mono text-xs">{whatsappChannel.webhookUrl}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{whatsappChannel.state}</p>
-                <p className="mt-2 text-xs text-muted-foreground">{whatsappChannel.console}</p>
+                <p className="text-sm text-muted-foreground">Webhook endpoint</p>
+                <p className="mt-1 break-all font-mono text-sm">{whatsappChannel.webhookUrl}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{whatsappChannel.state}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{whatsappChannel.console}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold">Event flow &amp; signature check</h3>
@@ -320,13 +320,13 @@ function ArchitecturePage() {
                       <li key={step}>{step}</li>
                     ))}
                   </ol>
-                  <p className="mt-2 text-xs text-muted-foreground">{book.note}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{book.note}</p>
                 </div>
               ))}
               <div className="rounded-lg border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold">CI workflow (.github/workflows/ci.yml)</h3>
-                <p className="mt-1 text-xs text-muted-foreground">{ciWorkflowNote}</p>
-                <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 text-xs leading-relaxed">
+                <p className="mt-1 text-sm text-muted-foreground">{ciWorkflowNote}</p>
+                <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 text-sm leading-relaxed">
                   <code>{ciWorkflow}</code>
                 </pre>
               </div>
@@ -340,10 +340,10 @@ function ArchitecturePage() {
           >
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Webhook endpoint</p>
-                <p className="mt-1 break-all font-mono text-xs">{deployWebhook.url}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{deployWebhook.reachable}</p>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">Webhook endpoint</p>
+                <p className="mt-1 break-all font-mono text-sm">{deployWebhook.url}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{deployWebhook.reachable}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
                   Header <code>{deployWebhook.header}</code>. {deployWebhook.note}
                 </p>
               </div>
@@ -377,19 +377,19 @@ function ArchitecturePage() {
                   <p className="text-sm font-semibold">{row.step}</p>
                   <dl className="mt-1 space-y-1 text-sm text-muted-foreground">
                     <div className="flex gap-2">
-                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">Click</dt>
+                      <dt className="w-16 shrink-0 text-sm">Click</dt>
                       <dd className="text-foreground">{row.click}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">Say</dt>
+                      <dt className="w-16 shrink-0 text-sm">Say</dt>
                       <dd>{row.say}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">Expect</dt>
+                      <dt className="w-16 shrink-0 text-sm">Expect</dt>
                       <dd>{row.expect}</dd>
                     </div>
                     <div className="flex gap-2">
-                      <dt className="w-16 shrink-0 text-xs uppercase tracking-wide">If fails</dt>
+                      <dt className="w-16 shrink-0 text-sm">If fails</dt>
                       <dd>{row.ifFails}</dd>
                     </div>
                   </dl>
@@ -408,7 +408,7 @@ function ArchitecturePage() {
               rows={manualActions}
               dense
             />
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               No secret should ever be pasted into chat, an entity field, or a commit. Every credential above is entered
               in the platform's own secure flow.
             </p>

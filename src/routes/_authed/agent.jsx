@@ -21,7 +21,7 @@ function AgentPage() {
   const { mode } = useSourceMode();
   const { q } = Route.useSearch();
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Ask the work agent"
         subtitle="Read-only answers grounded in the work items you can read; it cannot change a board or an item."

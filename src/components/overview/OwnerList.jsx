@@ -20,7 +20,11 @@ export default function OwnerList({ items }) {
     .slice(0, LIMIT);
 
   if (!rows.length) {
-    return <p className="px-4 py-4 text-sm text-muted-foreground">No open items to summarise.</p>;
+    return (
+      <p className="px-4 py-6 text-sm text-muted-foreground">
+        No open items to summarise. Run a sync to bring the boards in.
+      </p>
+    );
   }
 
   return (
@@ -28,7 +32,7 @@ export default function OwnerList({ items }) {
       {rows.map((row) => (
         <li key={row.name} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
           <span className="truncate">{row.name}</span>
-          <span className="flex shrink-0 items-center gap-2 text-xs">
+          <span className="flex shrink-0 items-center gap-2 text-sm">
             <span className="rounded-full bg-secondary px-2 py-0.5 font-medium tabular-nums text-foreground">
               {row.open} open
             </span>

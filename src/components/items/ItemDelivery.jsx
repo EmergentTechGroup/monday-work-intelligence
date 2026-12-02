@@ -38,7 +38,7 @@ export default function ItemDelivery({ item }) {
       {matches.map((event) => (
         <li key={event.id} className="rounded-md border border-border bg-muted/40 p-2.5">
           <p className="text-sm">{event.message || "(no commit message)"}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span className="font-mono">{String(event.sha || "").slice(0, 7)}</span>
             <span>by {event.actor || "unknown"}</span>
             <span>{fmtDateTime(event.received_at)}</span>

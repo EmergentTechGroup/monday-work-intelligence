@@ -2,16 +2,17 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
+import ErrorState from "@/components/states/ErrorState";
+import SkeletonCards from "@/components/states/SkeletonCards";
 import AttentionList from "@/components/today/AttentionList";
 import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
 import { getOutsideContext } from "@/lib/server-fns";
 import { openItems, rankAttention } from "@/lib/attention";
-import { fmtRelative, todayUtc } from "@/lib/format";
+import { fmtDate, fmtRelative, todayUtc } from "@/lib/format";
 
 export const Route = createFileRoute("/_authed/today")({
   head: () => ({
@@ -22,42 +23,6 @@ export const Route = createFileRoute("/_authed/today")({
   }),
   component: TodayPage,
 });
-
-const longDate = (iso) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-function Skeleton() {
-  return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="h-36 animate-pulse rounded-lg border border-border bg-card" />
-      ))}
-    </div>
-  );
-}
-
-function ErrorState({ message, onRetry }) {
-  return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-red-800">
-        <AlertTriangle className="h-4 w-4" /> Could not read your work items
-      </p>
-      <p className="mt-1 text-xs text-red-800">{message}</p>
-      <button
-        onClick={onRetry}
-        className="mt-3 rounded-md border border-red-300 bg-card px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
-      >
-        Retry
-      </button>
-    </div>
-  );
-}
 
 function TodayPage() {
   const today = todayUtc();
@@ -93,14 +58,18 @@ function TodayPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Today" subtitle={longDate(today)} />
+      <PageHeader title="Today" subtitle={fmtDate(today)} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="rounded-lg border border-border bg-card p-4">
-          <p className="text-lg font-semibold tracking-tight">
-            {rows.length} of {open.length} items need attention this week
-          </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          {itemsQuery.isLoading ? (
+            <div className="h-7 w-72 max-w-full animate-pulse rounded bg-muted" aria-hidden="true" />
+          ) : (
+            <p className="text-lg font-semibold tracking-tight">
+              {rows.length} of {open.length} items need attention this week
+            </p>
+          )}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span>
               {lastSync
                 ? `Last synced ${fmtRelative(lastSync.finished_at || lastSync.started_at)}`
@@ -116,13 +85,14 @@ function TodayPage() {
         <WeeklyBriefing items={itemsQuery.data ?? []} />
       </div>
 
-      {itemsQuery.isLoading ? (
-        <Skeleton />
-      ) : itemsQuery.isError ? (
+      {itemsQuery.isError ? (
         <ErrorState
+          title="Could not read your work items"
           message={itemsQuery.error?.message || "The request failed."}
           onRetry={() => itemsQuery.refetch()}
         />
+      ) : itemsQuery.isLoading ? (
+        <SkeletonCards count={6} />
       ) : (
         <AttentionList rows={rows} onOpen={setOpenItem} />
       )}
@@ -133,7 +103,7 @@ function TodayPage() {
         items={itemsQuery.data ?? []}
       />
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Outside data: Nager.Date holidays and Open-Meteo forecast, with a National Weather Service fallback. No keys
         used.
       </p>

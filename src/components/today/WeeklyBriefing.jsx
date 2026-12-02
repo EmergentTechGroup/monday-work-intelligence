@@ -6,7 +6,7 @@ import { askWorkAgent } from "@/lib/server-fns";
 import { nudgeLinesByOwner } from "@/lib/attention";
 
 const buttonClass =
-  "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-secondary disabled:opacity-40";
+  "inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary disabled:opacity-40";
 
 export default function WeeklyBriefing({ items = [] }) {
   const ask = useServerFn(askWorkAgent);
@@ -48,10 +48,10 @@ export default function WeeklyBriefing({ items = [] }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold">Weekly briefing</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">Totals, the top at-risk items and one nudge.</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">Totals, the top at-risk items and one nudge.</p>
         </div>
         {elapsed !== null ? (
-          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">Ready in {elapsed.toFixed(1)} s</span>
+          <span className="shrink-0 text-sm tabular-nums text-muted-foreground">Ready in {elapsed.toFixed(1)} s</span>
         ) : null}
       </div>
 
@@ -76,7 +76,7 @@ export default function WeeklyBriefing({ items = [] }) {
         <button
           onClick={generate}
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
         >
           {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
           Generate briefing
@@ -101,7 +101,7 @@ export default function WeeklyBriefing({ items = [] }) {
         </button>
       </div>
 
-      <p className="mt-3 text-[11px] text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground">
         Drafts only. Nothing is sent to monday.com or anyone else.
       </p>
     </section>

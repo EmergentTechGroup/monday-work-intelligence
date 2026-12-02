@@ -10,14 +10,14 @@ export default function ServiceCard({ record, override }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">{record.service}</h3>
-          <p className="text-xs capitalize text-muted-foreground">{record.category?.replace(/_/g, " ")}</p>
+          <p className="text-sm capitalize text-muted-foreground">{record.category?.replace(/_/g, " ")}</p>
         </div>
         <StateChip state={state} />
       </div>
 
       <p className="mt-2 text-sm text-muted-foreground">{detail}</p>
 
-      <dl className="mt-3 space-y-1.5 text-xs">
+      <dl className="mt-3 space-y-1.5 text-sm">
         <div className="flex gap-2">
           <dt className="w-28 shrink-0 text-muted-foreground">Credential</dt>
           <dd>{record.credential_location}</dd>

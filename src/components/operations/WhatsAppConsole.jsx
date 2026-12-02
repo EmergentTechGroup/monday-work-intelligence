@@ -42,7 +42,7 @@ export default function WhatsAppConsole({ latest, onTested }) {
 
   return (
     <div className="mt-3 rounded-lg border border-border bg-secondary/40 p-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Message console (admin)</h3>
+      <h3 className="text-sm font-semibold text-muted-foreground">Message console (admin)</h3>
       <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-center gap-2">
         <Input
           value={question}
@@ -51,7 +51,7 @@ export default function WhatsAppConsole({ latest, onTested }) {
           maxLength={500}
           required
           placeholder="Question to send through the webhook"
-          className="h-8 min-w-0 flex-1 text-xs"
+          className="h-8 min-w-0 flex-1 text-sm"
         />
         <Button type="submit" size="sm" disabled={pending || question.trim().length < 2}>
           {pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
@@ -60,7 +60,7 @@ export default function WhatsAppConsole({ latest, onTested }) {
       </form>
 
       {outcome ? (
-        <div className="mt-2 space-y-1 text-xs">
+        <div className="mt-2 space-y-1 text-sm">
           {outcome.error ? (
             <p className="text-destructive">{outcome.error}</p>
           ) : (
@@ -74,12 +74,12 @@ export default function WhatsAppConsole({ latest, onTested }) {
 
       {latest ? (
         <div className="mt-2 rounded-md border border-border bg-card p-2">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Stored row · {latest.wa_from} · {fmtDateTime(latest.received_at)}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">Inbound: {latest.inbound_text}</p>
-          <p className="mt-1 text-xs">{latest.agent_reply}</p>
-          <p className="mt-1 font-mono text-[11px] text-muted-foreground">{latest.status}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Inbound: {latest.inbound_text}</p>
+          <p className="mt-1 text-sm">{latest.agent_reply}</p>
+          <p className="mt-1 font-mono text-sm text-muted-foreground">{latest.status}</p>
         </div>
       ) : null}
     </div>

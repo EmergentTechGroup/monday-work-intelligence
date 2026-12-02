@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Send, Sparkles, TriangleAlert } from "lucide-react";
+import { Loader2, RotateCcw, Send, Sparkles, TriangleAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { askWorkAgent } from "@/lib/server-fns";
@@ -69,7 +69,11 @@ export default function AgentChat({ initialQuestion = "" }) {
                 </p>
               </div>
             ) : (
-              <AgentAnswer key={index} result={message.result} />
+              <AgentAnswer
+                key={index}
+                result={message.result}
+                onRetry={() => send(messages[index - 1]?.text || "")}
+              />
             ),
           )
         )}
@@ -88,7 +92,7 @@ export default function AgentChat({ initialQuestion = "" }) {
             type="button"
             onClick={() => send(s)}
             disabled={pending}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
+            className="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
           >
             {s}
           </button>
@@ -117,7 +121,7 @@ export default function AgentChat({ initialQuestion = "" }) {
   );
 }
 
-function AgentAnswer({ result }) {
+function AgentAnswer({ result, onRetry }) {
   const failed = result.status === "error" || result.status === "no_data";
   return (
     <div className="max-w-[95%] space-y-2">
@@ -130,18 +134,27 @@ function AgentAnswer({ result }) {
           {failed ? <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : null}
           <span>{result.answer}</span>
         </p>
-        {result.insufficient_data ? (
-          <p className="mt-2 text-xs font-medium">Marked as insufficient data: the visible records do not answer this.</p>
+        {failed && onRetry ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-card px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100"
+          >
+            <RotateCcw className="h-4 w-4" /> Retry
+          </button>
         ) : null}
-        {result.basis ? <p className="mt-2 text-xs text-muted-foreground">Basis: {result.basis}</p> : null}
+        {result.insufficient_data ? (
+          <p className="mt-2 text-sm font-medium">Marked as insufficient data: the visible records do not answer this.</p>
+        ) : null}
+        {result.basis ? <p className="mt-2 text-sm text-muted-foreground">Basis: {result.basis}</p> : null}
       </div>
 
       {result.citations?.length ? (
         <div className="space-y-1 pl-1">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Cited records</p>
+          <p className="text-sm text-muted-foreground">Cited records</p>
           <ul className="flex flex-wrap gap-1.5">
             {result.citations.map((c) => (
-              <li key={c.id} className="rounded-full border border-border bg-card px-2 py-0.5 text-xs">
+              <li key={c.id} className="rounded-full border border-border bg-card px-2 py-0.5 text-sm">
                 {c.title} <span className="text-muted-foreground">· {c.board}</span>
               </li>
             ))}
@@ -149,7 +162,7 @@ function AgentAnswer({ result }) {
         </div>
       ) : null}
 
-      <p className="pl-1 text-[11px] text-muted-foreground">
+      <p className="pl-1 text-sm text-muted-foreground">
         {typeof result.records_considered === "number" ? `Records considered: ${result.records_considered} · ` : ""}
         data last refreshed {result.data_last_refreshed ? fmtDateTime(result.data_last_refreshed) : "unknown"}
       </p>

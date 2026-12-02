@@ -66,7 +66,7 @@ export default function FiltersBar({ filters, setFilters, boards, owners, result
           </Select>
         </div>
       </div>
-      <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+      <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
         <span>{resultCount} item{resultCount === 1 ? "" : "s"} match</span>
         {dirty ? (
           <button

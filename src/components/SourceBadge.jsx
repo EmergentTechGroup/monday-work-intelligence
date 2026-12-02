@@ -10,7 +10,7 @@ export default function SourceBadge({ mode = "demo", className, detail }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold uppercase tracking-wide",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold",
         live
           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
           : "border-amber-200 bg-amber-50 text-amber-800",
@@ -19,7 +19,7 @@ export default function SourceBadge({ mode = "demo", className, detail }) {
     >
       {live ? <Radio className="h-3.5 w-3.5" /> : <Database className="h-3.5 w-3.5" />}
       {live ? "Live Monday.com data" : "Sample data"}
-      {detail ? <span className="font-normal normal-case tracking-normal text-current/70">· {detail}</span> : null}
+      {detail ? <span className="font-normal text-current">· {detail}</span> : null}
     </span>
   );
 }

@@ -18,7 +18,7 @@ export default function AttentionCard({ item, reasons, onOpen }) {
         <p className="text-sm font-semibold leading-snug">{item.title}</p>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2 py-0.5 text-xs",
+            "shrink-0 rounded-full border px-2 py-0.5 text-sm",
             STATUS_CHIP[item.status] || "border-border bg-muted text-muted-foreground",
           )}
         >
@@ -26,7 +26,7 @@ export default function AttentionCard({ item, reasons, onOpen }) {
         </span>
       </div>
 
-      <dl className="mt-2 w-full space-y-1 text-xs">
+      <dl className="mt-2 w-full space-y-1 text-sm">
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Board</dt>
           <dd className="truncate text-foreground">{item.board_name || "—"}</dd>
@@ -45,7 +45,7 @@ export default function AttentionCard({ item, reasons, onOpen }) {
         {reasons.map((reason) => (
           <span
             key={reason.code}
-            className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium", REASON_TONE[reason.tone])}
+            className={cn("rounded-full border px-2 py-0.5 text-sm font-medium", REASON_TONE[reason.tone])}
           >
             {reason.text}
           </span>

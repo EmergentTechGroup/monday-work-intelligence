@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { SearchX } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
+import EmptyState from "@/components/states/EmptyState";
+import ErrorState from "@/components/states/ErrorState";
+import SkeletonList from "@/components/states/SkeletonList";
 import FiltersBar from "@/components/items/FiltersBar";
 import WorkItemTable from "@/components/items/WorkItemTable";
 import ItemPanel from "@/components/items/ItemPanel";
@@ -81,7 +85,7 @@ function WorkItemsPage() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Work items"
         subtitle="Search, filter and sort every work item you can read; the query runs on the server, so access rules apply first."
@@ -91,27 +95,31 @@ function WorkItemsPage() {
       <FiltersBar filters={filters} setFilters={setFilters} boards={boards} owners={owners} resultCount={items.length} />
 
       <div className="rounded-lg border border-border bg-card">
-        {isLoading ? (
-          <div className="space-y-2 p-4">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-8 animate-pulse rounded bg-muted" />
-            ))}
+        {isError ? (
+          <div className="p-4">
+            <ErrorState
+              title="Could not load work items"
+              message={error?.message || "The data request failed."}
+              onRetry={() => refetch()}
+            />
           </div>
-        ) : isError ? (
-          <div className="p-6 text-sm">
-            <p className="font-medium text-red-700">Could not load work items</p>
-            <p className="mt-1 text-muted-foreground">{error?.message || "The data request failed."}</p>
-            <button onClick={() => refetch()} className="mt-3 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-secondary">
-              Try again
-            </button>
-          </div>
+        ) : isLoading ? (
+          <SkeletonList rows={6} />
         ) : items.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-sm font-medium">No items match these filters</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Clear a filter, or check that the board you expect is actually synced.
-            </p>
-          </div>
+          <EmptyState
+            icon={SearchX}
+            title="No items match these filters"
+            message="Clear a filter, or check that the board you expect is actually synced."
+            action={
+              <button
+                type="button"
+                onClick={() => setFilters({ search: "", board: "all", status: "all", owner: "all", sort: DEFAULT_SORT })}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary"
+              >
+                Clear filters
+              </button>
+            }
+          />
         ) : (
           <WorkItemTable items={items} onOpen={setOpenItem} />
         )}

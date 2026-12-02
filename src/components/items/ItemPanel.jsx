@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const agentQuestion = (item) =>
   `What is happening with "${item.title}" on ${item.board_name || "its board"}, and why does it need attention?`;
 
-const label = "text-xs uppercase tracking-wide text-muted-foreground";
+const label = "text-sm text-muted-foreground";
 
 export default function ItemPanel({ item, onClose }) {
   const { reasons } = item ? describeAttention(item) : { reasons: [] };
@@ -47,7 +47,7 @@ export default function ItemPanel({ item, onClose }) {
                 <dd className="mt-0.5">
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs",
+                      "rounded-full border px-2 py-0.5 text-sm",
                       STATUS_CHIP[item.status] || "border-border bg-muted text-muted-foreground",
                     )}
                   >
@@ -72,7 +72,7 @@ export default function ItemPanel({ item, onClose }) {
                 <dd className="mt-0.5">
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-medium",
+                      "rounded-full border px-2 py-0.5 text-sm font-medium",
                       live
                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                         : "border-amber-200 bg-amber-50 text-amber-800",
@@ -100,7 +100,7 @@ export default function ItemPanel({ item, onClose }) {
             <section className="mt-4 border-t border-border pt-4">
               <h3 className="text-sm font-semibold">Delivery</h3>
               <ItemDelivery item={item} />
-              <p className="mt-2 text-xs text-muted-foreground">Matched by name in commit messages.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Matched by name in commit messages.</p>
             </section>
 
             <section className="mt-4 border-t border-border pt-4">
@@ -111,7 +111,7 @@ export default function ItemPanel({ item, onClose }) {
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
               <button
                 onClick={copyNudge}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
               >
                 <Copy className="h-3.5 w-3.5" /> Copy nudge
               </button>
@@ -119,7 +119,7 @@ export default function ItemPanel({ item, onClose }) {
                 to="/agent"
                 search={{ q: agentQuestion(item) }}
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary"
               >
                 <MessageSquare className="h-3.5 w-3.5" /> Ask the agent about this item
               </Link>

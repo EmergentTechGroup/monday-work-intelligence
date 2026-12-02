@@ -45,12 +45,12 @@ export default function ItemOutsideContext({ item }) {
           {round(day.wind_max_kmh)} km/h
         </p>
         {rainy || windy ? (
-          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-800">
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-sm font-medium text-orange-800">
             <TriangleAlert className="h-3 w-3" />
             {rainy && windy ? "Rain and wind risk" : rainy ? "Rain risk" : "Wind risk"}
           </span>
         ) : null}
-        <p className="mt-1.5 text-xs text-muted-foreground">Matched by item name</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">Matched by item name</p>
       </div>
     );
   }

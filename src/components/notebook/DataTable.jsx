@@ -1,11 +1,11 @@
 export default function DataTable({ columns, rows, dense = false }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="max-h-[70vh] overflow-auto rounded-lg border border-border">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-muted/50">
+        <thead className="sticky top-0 z-10 bg-secondary">
           <tr>
             {columns.map((col) => (
-              <th key={col.key} className="px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <th key={col.key} className="px-3 py-2 text-sm font-medium text-muted-foreground">
                 {col.label}
               </th>
             ))}

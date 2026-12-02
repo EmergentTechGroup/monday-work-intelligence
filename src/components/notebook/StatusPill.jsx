@@ -13,15 +13,23 @@ const STYLES = {
   "Unknown; needs investigation": "border-slate-200 bg-slate-50 text-slate-600",
 };
 
+const LABELS = {
+  PASS: "Pass",
+  FAIL: "Fail",
+  BLOCKED: "Blocked",
+  "NOT RUN": "Not run",
+  MOCKED: "Mocked",
+};
+
 export default function StatusPill({ status }) {
   return (
     <span
       className={cn(
-        "inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium leading-5",
+        "inline-block rounded-full border px-2 py-0.5 text-sm font-medium leading-5",
         STYLES[status] || STYLES["NOT RUN"],
       )}
     >
-      {status}
+      {LABELS[status] || status}
     </span>
   );
 }

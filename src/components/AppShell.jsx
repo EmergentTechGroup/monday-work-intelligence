@@ -61,7 +61,7 @@ export default function AppShell() {
           <Brand />
         </div>
         <NavList />
-        <div className="mt-auto rounded-md border border-border bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-auto rounded-md border border-border bg-muted/60 p-3 text-sm leading-relaxed text-muted-foreground">
           Every connection state here reflects what is actually configured.
         </div>
       </aside>

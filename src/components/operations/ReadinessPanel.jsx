@@ -35,7 +35,7 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
     <section className="rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h2 className="text-sm font-semibold">Readiness</h2>
-        <span className="text-xs text-muted-foreground">Secret names only, never values</span>
+        <span className="text-sm text-muted-foreground">Secret names only, never values</span>
       </div>
 
       <div className="divide-y divide-border">

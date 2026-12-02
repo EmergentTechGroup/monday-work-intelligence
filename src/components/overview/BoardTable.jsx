@@ -31,14 +31,18 @@ export default function BoardTable({ boards, items }) {
   const rows = buildRows(boards, items);
 
   if (!rows.length) {
-    return <p className="px-4 py-4 text-sm text-muted-foreground">No boards visible to your account.</p>;
+    return (
+      <p className="px-4 py-6 text-sm text-muted-foreground">
+        No boards are visible to your account yet. An admin can run a sync from Integrations &amp; operations.
+      </p>
+    );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[620px] border-collapse text-left">
-        <thead>
-          <tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
+    <div className="max-h-[60vh] overflow-auto">
+      <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+        <thead className="sticky top-0 z-10 bg-card">
+          <tr className="border-b border-border text-sm text-muted-foreground">
             <th className="px-4 py-2 font-medium">Board</th>
             <th className="px-4 py-2 text-right font-medium">Open</th>
             <th className="px-4 py-2 text-right font-medium">Overdue</th>
@@ -63,7 +67,7 @@ export default function BoardTable({ boards, items }) {
               <td
                 className={cn(
                   "px-4 py-2.5 text-right text-sm tabular-nums",
-                  row.overdue ? "font-medium text-red-600" : "text-muted-foreground",
+                  row.overdue ? "font-medium text-red-700" : "text-muted-foreground",
                 )}
               >
                 {row.overdue}
@@ -76,7 +80,7 @@ export default function BoardTable({ boards, items }) {
               >
                 {row.atRisk}
               </td>
-              <td className="px-4 py-2.5 text-xs text-muted-foreground">
+              <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
                 {row.lastSynced ? fmtDateTime(row.lastSynced) : "—"}
               </td>
             </tr>

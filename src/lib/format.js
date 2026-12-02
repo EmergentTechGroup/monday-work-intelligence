@@ -2,17 +2,33 @@ export const fmtDateTime = (iso) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return `${d.toLocaleString("en-US", {
-    timeZone: "UTC",
-    year: "numeric",
+  const day = d.toLocaleDateString("en-US", {
+    weekday: "short",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const time = d.toLocaleTimeString("en-US", {
     hour: "2-digit",
     minute: "2-digit",
-  })} UTC`;
+    hour12: false,
+    timeZone: "UTC",
+  });
+  return `${day}, ${time} UTC`;
 };
 
-export const fmtDate = (value) => (value ? String(value).slice(0, 10) : "—");
+/** Due dates and day values read as "Wed, Dec 2". */
+export const fmtDate = (value) => {
+  if (!value) return "—";
+  const d = new Date(`${String(value).slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+};
 
 /** "just now", "12 minutes ago", "3 hours ago", "2 days ago". */
 export const fmtRelative = (iso, now = Date.now()) => {
@@ -46,5 +62,5 @@ export const STATUS_CHIP = {
   Blocked: "bg-red-50 text-red-700 border-red-200",
   Stuck: "bg-amber-50 text-amber-800 border-amber-200",
   Done: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  "Not started": "bg-slate-50 text-slate-600 border-slate-200",
+  "Not started": "bg-slate-50 text-slate-700 border-slate-200",
 };

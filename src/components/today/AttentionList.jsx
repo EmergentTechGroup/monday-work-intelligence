@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { CheckCircle2 } from "lucide-react";
 import AttentionCard from "@/components/today/AttentionCard";
+import EmptyState from "@/components/states/EmptyState";
 
 const PREVIEW_COUNT = 8;
 
@@ -8,9 +11,21 @@ export default function AttentionList({ rows, onOpen }) {
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-        Nothing needs attention. Your boards are on track.
-      </p>
+      <div className="rounded-lg border border-border bg-card">
+        <EmptyState
+          icon={CheckCircle2}
+          title="Nothing needs attention. Your boards are on track."
+          message="Items appear here when they are overdue, blocked, stuck, due within three days, or in progress without an owner."
+          action={
+            <Link
+              to="/items"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary"
+            >
+              Browse work items
+            </Link>
+          }
+        />
+      </div>
     );
   }
 

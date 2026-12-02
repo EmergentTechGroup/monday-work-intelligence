@@ -24,13 +24,13 @@ export default function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1.5 text-sm transition-colors hover:bg-secondary">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
           {initials}
         </span>
         <span className="hidden max-w-[180px] truncate font-medium sm:block">{name}</span>
         <span
           className={cn(
-            "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+            "rounded-full border px-2 py-0.5 text-sm font-semibold",
             isAdmin
               ? "border-primary/30 bg-accent text-accent-foreground"
               : "border-border bg-secondary text-muted-foreground",
@@ -43,8 +43,8 @@ export default function UserMenu() {
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>
           <p className="truncate text-sm font-medium text-foreground">{name}</p>
-          {email ? <p className="truncate text-xs font-normal text-muted-foreground">{email}</p> : null}
-          <p className="mt-1 text-xs font-normal text-muted-foreground">Role: {isAdmin ? "Admin" : "Member"}</p>
+          {email ? <p className="truncate text-sm font-normal text-muted-foreground">{email}</p> : null}
+          <p className="mt-1 text-sm font-normal text-muted-foreground">Role: {isAdmin ? "Admin" : "Member"}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => logout()} className="gap-2">
