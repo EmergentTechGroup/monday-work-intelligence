@@ -20,6 +20,7 @@ import {
   runbooks,
   scope,
   tests,
+  whatsappChannel,
 } from "@/content/projectNotebook";
 import ciWorkflow from "@/content/ci-workflow.yml?raw";
 
@@ -41,6 +42,7 @@ const SECTIONS = [
   ["lifecycle", "Data lifecycle"],
   ["failures", "Failure handling"],
   ["agent", "Agent design & evaluation"],
+  ["whatsapp", "WhatsApp channel"],
   ["features", "Feature checklist"],
   ["tests", "Test report"],
   ["runbooks", "Setup runbooks"],
@@ -217,6 +219,59 @@ function ArchitecturePage() {
                 rows={evaluation}
                 dense
               />
+            </div>
+          </Section>
+
+          <Section
+            id="whatsapp"
+            title="WhatsApp channel"
+            hint="Meta WhatsApp Cloud API webhook → the same read-only agent → one stored row and an outbound reply."
+          >
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Webhook endpoint</p>
+                <p className="mt-1 break-all font-mono text-xs">{whatsappChannel.webhookUrl}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{whatsappChannel.state}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{whatsappChannel.console}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="text-sm font-semibold">Event flow &amp; signature check</h3>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  {whatsappChannel.flow.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="mb-2 text-sm font-semibold">Secrets</h3>
+                <DataTable
+                  columns={[
+                    { key: "name", label: "Name" },
+                    { key: "used", label: "Purpose" },
+                  ]}
+                  rows={whatsappChannel.secrets}
+                  dense
+                />
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="mb-2 text-sm font-semibold">Error handling</h3>
+                <DataTable
+                  columns={[
+                    { key: "case", label: "Case" },
+                    { key: "behaviour", label: "Behaviour" },
+                  ]}
+                  rows={whatsappChannel.errors}
+                  dense
+                />
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="text-sm font-semibold">Connect a Meta app</h3>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  {whatsappChannel.connect.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
             </div>
           </Section>
 

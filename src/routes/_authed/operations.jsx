@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/AuthContext";
 import ServiceCard from "@/components/operations/ServiceCard";
 import SyncHistory from "@/components/operations/SyncHistory";
 import DeploymentEvents from "@/components/operations/DeploymentEvents";
+import WhatsAppCard from "@/components/operations/WhatsAppCard";
 import WeatherPanel from "@/components/WeatherPanel";
 
 export const Route = createFileRoute("/_authed/operations")({
@@ -54,6 +55,14 @@ function OperationsPage() {
     queryKey: ["deployment-events"],
     queryFn: async () => {
       const page = await base44.entities.DeploymentEvent.list({ limit: 5, sort: "-received_at" });
+      return page?.items ?? [];
+    },
+  });
+
+  const { data: whatsappMessages = [] } = useQuery({
+    queryKey: ["whatsapp-messages"],
+    queryFn: async () => {
+      const page = await base44.entities.WhatsAppMessage.list({ limit: 5, sort: "-received_at" });
       return page?.items ?? [];
     },
   });
@@ -128,6 +137,13 @@ function OperationsPage() {
           ))}
         </div>
       </section>
+
+      <WhatsAppCard
+        state={state}
+        isAdmin={isAdmin}
+        messages={whatsappMessages}
+        onRefresh={() => queryClient.invalidateQueries({ queryKey: ["whatsapp-messages"] })}
+      />
 
       <section className="rounded-lg border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">

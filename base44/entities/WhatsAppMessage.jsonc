@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "name": "WhatsAppMessage",
+  "description": "One inbound WhatsApp text message and the agent reply produced for it. The sender is stored masked to the last four digits; no full phone number, token or raw Meta payload is kept.",
+  "properties": {
+    "wa_from": {
+      "type": "string",
+      "description": "Sender number masked to the last 4 digits, e.g. \u2022\u2022\u2022\u20221234"
+    },
+    "inbound_text": {
+      "type": "string",
+      "description": "The text body Meta delivered, truncated to 500 characters"
+    },
+    "agent_reply": {
+      "type": "string",
+      "description": "The read-only agent's answer, or its explicit failure text"
+    },
+    "status": {
+      "type": "string",
+      "description": "replied \u00b7 reply_failed: <detail> \u00b7 reply_not_sent: credentials not configured"
+    },
+    "received_at": {
+      "type": "string",
+      "description": "ISO timestamp of when this app accepted the webhook call"
+    },
+    "message_id": {
+      "type": "string",
+      "description": "Meta message id (wamid...) when present"
+    }
+  },
+  "required": [
+    "wa_from",
+    "inbound_text",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

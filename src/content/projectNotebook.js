@@ -81,7 +81,7 @@ export const capabilityMatrix = [
   {
     area: "WhatsApp channel",
     status: "Requires my account or administrator action",
-    evidence: "Agent channel setup needs an approved WhatsApp Business account and a test number.",
+    evidence: "The Cloud API webhook route, the WhatsAppMessage store and the admin message console are built; a real delivery still needs a Meta app, a test number and the four WHATSAPP_* secrets.",
   },
   {
     area: "GitHub sync & Actions",
@@ -220,7 +220,7 @@ export const features = [
   { id: "F10", priority: "P1", title: "Sync status and safe failure reporting", acceptance: "SyncRun rows show outcome, counts, sanitized category and summary.", status: "PASS", evidence: "Runs are recorded with outcome, counts, a sanitized category and a one-line summary: the pre-token attempt wrote blocked/not_configured, the 21:13 run wrote success with counts, and the 21:16 re-run recorded 0/0/3. The card is now rewritten from the same payload, so the service card cannot disagree with the run." },
   { id: "F15", priority: "P1", title: "Hourly scheduled sync alongside the admin button", acceptance: "A scheduled workflow syncs hourly; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Hourly Monday Sync' was created active (cron 0 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
   { id: "F11", priority: "P2", title: "Okta SSO", acceptance: "Round-trip sign-in with a test account.", status: "BLOCKED", evidence: "Needs an Okta OIDC app and approval." },
-  { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "Needs an approved WhatsApp Business account." },
+  { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "The inbound path is built and exercisable from the admin message console; a real phone round trip still needs a Meta app, a test number and the WHATSAPP_* secrets." },
   { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "BLOCKED", evidence: "Workflow file and deploy webhook are in the source; the repository is not connected from this session, so nothing has run." },
   { id: "F14", priority: "P0", title: "In-app architecture, runbook and test report", acceptance: "Every claim on the page matches a configured state or a recorded test.", status: "PASS", evidence: "Page renders 8 tables from this module; blocked states match the operations view." },
 ];
@@ -248,6 +248,10 @@ export const tests = [
   { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored the full set.", status: "PASS", date: "2026-12-01" },
   { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. The synced items carry the source statuses (Not started, Done, Stuck) on the one synced board. 20 seeded sample items and 5 sample boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
   { id: "T23", name: "Deploy webhook refuses an unproven caller", expected: "No header and a wrong header are both refused; nothing is stored.", observed: "Before GITHUB_WEBHOOK_SECRET existed the route answered 503 with 'not configured'. After the secret was set, a call with no header and a call with a wrong X-Webhook-Secret both answered 401 'Invalid webhook secret' and wrote no DeploymentEvent. The accepted path is still unexercised, because only the GitHub workflow can send the real secret.", status: "PASS", date: "2026-12-02" },
+  { id: "T24", name: "WhatsApp webhook verification refuses an unknown token", expected: "A GET with the wrong verify token is refused; only the configured token echoes hub.challenge.", observed: "With WHATSAPP_VERIFY_TOKEN unset, GET with hub.mode=subscribe, a token and hub.challenge=1158201444 answered 403 'Verification failed', so an unverified webhook cannot be registered. The echoing path still needs the secret.", status: "PASS", date: "2026-12-02" },
+  { id: "T25", name: "WhatsApp inbound text reaches the agent and is stored", expected: "A Meta-format POST is parsed, answered by the same agent, and stored with the masked sender and a truthful status.", observed: "POST answered 200 with processed 1. The stored row read ••••1234, the inbound question, the agent's answer ('Task 3 is the only item currently in a Stuck status...') and status 'reply_not_sent: credentials not configured', because the outbound secrets are absent.", status: "PASS", date: "2026-12-02" },
+  { id: "T26", name: "WhatsApp signature check rejects a bad signature", expected: "With WHATSAPP_APP_SECRET set, a body whose X-Hub-Signature-256 does not match answers 401 and stores nothing.", observed: "Not run: the secret is unset, so the route accepts unsigned calls by design until it is set.", status: "NOT RUN", date: "2026-12-02" },
+  { id: "T27", name: "Real WhatsApp delivery round trip", expected: "A message from a test number is answered on the phone.", observed: "Needs a Meta app, a test number and the four WHATSAPP_* secrets.", status: "BLOCKED", date: "2026-12-02" },
 ];
 
 export const runbooks = [
@@ -336,6 +340,44 @@ export const deployWebhook = {
   note: "The route is public because GitHub carries no app session, so the shared secret is the only gate. It accepts four short text fields, stores nothing else, and never echoes a header or token.",
 };
 
+export const whatsappChannel = {
+  webhookUrl: "https://monday-work-wise.base44.app/api/whatsapp-webhook",
+  state:
+    "The route is live and the message console exercises it end to end. No Meta app, phone number or WhatsApp credential is configured, so a real WhatsApp delivery cannot arrive or be sent yet.",
+  console:
+    "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to this route from the page, and shows the stored row. It is the only way to exercise the inbound path before a phone number exists.",
+  flow: [
+    "Meta verifies the webhook once with GET: hub.mode=subscribe and hub.verify_token must equal WHATSAPP_VERIFY_TOKEN, and the route echoes hub.challenge. Anything else answers 403.",
+    "An inbound message arrives as POST. The exact raw body is hashed with HMAC-SHA256 using WHATSAPP_APP_SECRET and compared with X-Hub-Signature-256; a mismatch answers 401 and nothing is processed.",
+    "entry[].changes[].value.messages[] is parsed for type=text. Other message types are ignored rather than guessed at.",
+    "The text goes to the same read-only agent the in-app chat uses. There is no app session on this path, so the read uses the service-role client over the same bounded record set.",
+    "The reply is sent to graph.facebook.com/v21.0/{WHATSAPP_PHONE_NUMBER_ID}/messages with a bearer token, then one WhatsAppMessage row is stored: sender masked to the last 4 digits, inbound text, reply, status and received_at.",
+    "The route answers 200 to Meta even when a step fails, so a failure is stored on the row instead of being retried in a loop.",
+  ],
+  secrets: [
+    { name: "WHATSAPP_VERIFY_TOKEN", used: "Must equal hub.verify_token during the one-time GET verification." },
+    { name: "WHATSAPP_APP_SECRET", used: "HMAC-SHA256 key for X-Hub-Signature-256. While it is unset the route accepts unsigned calls." },
+    { name: "WHATSAPP_ACCESS_TOKEN", used: "Bearer token for the outbound Graph API send." },
+    { name: "WHATSAPP_PHONE_NUMBER_ID", used: "The phone number id used in the Graph API send URL." },
+  ],
+  errors: [
+    { case: "Verify token missing or wrong", behaviour: "GET answers 403, so Meta keeps the webhook unverified." },
+    { case: "Signature invalid or missing while the secret is set", behaviour: "POST answers 401 and stores nothing." },
+    { case: "No text message in the payload", behaviour: "Answers 200 with processed 0; nothing is stored." },
+    { case: "Agent unavailable or rate-limited", behaviour: "The agent's explicit failure text is stored as the reply; the webhook still answers 200." },
+    { case: "Outbound credentials unset", behaviour: "Status 'reply_not_sent: credentials not configured' is stored; the inbound text and the reply are kept." },
+    { case: "Graph API rejects the send", behaviour: "Status 'reply_failed: HTTP <code>' is stored. The token is never logged or stored." },
+  ],
+  connect: [
+    "In Meta's developer console, create an app, add the WhatsApp product and open the API setup page for the test number.",
+    "Copy the test number's Phone Number ID and an access token, and set them as the app secrets WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN.",
+    "Set WHATSAPP_VERIFY_TOKEN to a random string, then in the app's WhatsApp > Configuration add the webhook URL above with that same token and subscribe to the messages field.",
+    "Set WHATSAPP_APP_SECRET from the Meta app's basic settings so X-Hub-Signature-256 is enforced on every delivery.",
+    "Send a WhatsApp message from an allowed test number; the reply appears in the app and the row shows status replied.",
+    "Before production: use a system-user token, move to the business number, and add an allowlist so only known numbers reach the agent.",
+  ],
+};
+
 export const demoScript = [
   {
     step: "1. Problem and users",
@@ -388,10 +430,10 @@ export const demoScript = [
   },
   {
     step: "8. WhatsApp",
-    click: "Integrations & operations, WhatsApp row.",
-    say: "Not connected. The channel needs an approved business account; nothing is sent and there is no fake send button.",
-    expect: "State reads Not implemented with the manual step.",
-    ifFails: "Explain the same read-only agent path the in-app chat uses.",
+    click: "Integrations & operations, WhatsApp channel card, then send a question from the message console.",
+    say: "The Cloud API webhook is real: signature-checked when the secret exists, the same agent behind it, every inbound text stored with its reply. No phone number is connected, so the reply is stored rather than claimed as delivered.",
+    expect: "A new row with the masked sender, the agent's answer and a status line.",
+    ifFails: "Read the status: 'credentials not configured' means the outbound send never ran; 401 means the signature did not match.",
   },
   {
     step: "9. GitHub",
@@ -428,7 +470,7 @@ export const limitations = {
   credentials: [
     "MONDAY_API_TOKEN is set and one live sync has run (3 items). Repeat-sync idempotency and rate-limit behaviour are still unexercised.",
     "No identity provider, so SSO is blocked rather than configured.",
-    "No WhatsApp Business account, so the channel is not connected.",
+    "No Meta app or WhatsApp Business account, so inbound is exercised only from the in-app console and no message has been delivered to a phone.",
     "No repository connected from this session, so CI is unverified.",
   ],
   unfinished: [
@@ -450,4 +492,6 @@ export const risks = [
   { risk: "Model could repeat injected text from an item title", mitigation: "Records are framed as data, instructions forbid following them, and answers are constrained to a JSON schema with cited ids." },
   { risk: "Single-tenant read rule is broader than per-team", mitigation: "Stated explicitly in the access matrix and limitations; the fix is board membership in the read rule." },
   { risk: "Sync could store more than needed", mitigation: "Only normalized fields are persisted; no raw column JSON, no payloads in SyncRun." },
+  { risk: "The WhatsApp webhook is public and, while WHATSAPP_APP_SECRET is unset, accepts unsigned calls", mitigation: "The card states it plainly. Set the app secret to enforce X-Hub-Signature-256, and add a sender allowlist before the business number is attached." },
+  { risk: "The WhatsApp path reads work items with the service-role client", mitigation: "It is the app's single business inbox with no app user to scope by; the read is the same bounded record set the agent uses, and only the agent's answer leaves the app." },
 ];
