@@ -1,4 +1,4 @@
-# Monday Work Intelligence â€” Architecture
+# Monday Work Intelligence — Architecture
 
 A Base44 app that syncs Monday.com work items, answers questions about them with a read-only agent (in the app and over WhatsApp), and records CI deploys from GitHub. This document covers auth, API calls, the webhook and event flow, and error handling, as implemented on `main`.
 
