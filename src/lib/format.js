@@ -14,6 +14,20 @@ export const fmtDateTime = (iso) => {
 
 export const fmtDate = (value) => (value ? String(value).slice(0, 10) : "—");
 
+/** "just now", "12 minutes ago", "3 hours ago", "2 days ago". */
+export const fmtRelative = (iso, now = Date.now()) => {
+  if (!iso) return "—";
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "—";
+  const minutes = Math.floor(Math.max(0, now - time) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+};
+
 export const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 export const isOverdue = (item, today = todayUtc()) =>

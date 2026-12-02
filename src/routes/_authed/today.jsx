@@ -1,34 +1,68 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, CalendarClock, CircleSlash, ListChecks } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
-import StatCard from "@/components/StatCard";
-import SourceBadge from "@/components/SourceBadge";
-import { useSourceMode } from "@/lib/useSourceMode";
-import { STATUS_CHIP, fmtDate, fmtDateTime, isOverdue, todayUtc } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import AttentionList from "@/components/today/AttentionList";
+import { openItems, rankAttention } from "@/lib/attention";
+import { fmtRelative, todayUtc } from "@/lib/format";
 
 export const Route = createFileRoute("/_authed/today")({
   head: () => ({
     meta: [
       { title: "Today · Monday Work Intelligence" },
-      { name: "description", content: "What needs attention today across your monday.com boards." },
+      { name: "description", content: "The work items that need attention today across your monday.com boards." },
     ],
   }),
   component: TodayPage,
 });
 
+const longDate = (iso) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+function Skeleton() {
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="h-36 animate-pulse rounded-lg border border-border bg-card" />
+      ))}
+    </div>
+  );
+}
+
+function ErrorState({ message, onRetry }) {
+  return (
+    <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-red-800">
+        <AlertTriangle className="h-4 w-4" /> Could not read your work items
+      </p>
+      <p className="mt-1 text-xs text-red-800">{message}</p>
+      <button
+        onClick={onRetry}
+        className="mt-3 rounded-md border border-red-300 bg-card px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
+      >
+        Retry
+      </button>
+    </div>
+  );
+}
+
 function TodayPage() {
-  const { mode, mixed } = useSourceMode();
   const today = todayUtc();
 
-  const { data: items = [], isLoading } = useQuery({
+  const itemsQuery = useQuery({
     queryKey: ["work-items", "today"],
     queryFn: async () => {
       const page = await base44.entities.WorkItem.list({ limit: 500, sort: "due_date" });
       return page?.items ?? [];
     },
+    retry: false,
   });
 
   const { data: lastSync } = useQuery({
@@ -39,92 +73,38 @@ function TodayPage() {
     },
   });
 
-  const overdue = items.filter((item) => isOverdue(item, today));
-  const dueToday = items.filter((item) => item.due_date === today && item.status !== "Done");
-  const atRisk = items.filter((item) => item.status === "Blocked" || item.status === "Stuck");
-  const inProgress = items.filter((item) => item.status === "In progress");
-
-  const overdueIds = new Set(overdue.map((item) => item.id));
-  const attention = [...overdue, ...atRisk.filter((item) => !overdueIds.has(item.id))].sort((a, b) =>
-    String(a.due_date || "9999-12-31").localeCompare(String(b.due_date || "9999-12-31")),
-  );
+  const rows = rankAttention(itemsQuery.data ?? [], today);
+  const open = openItems(itemsQuery.data ?? []);
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Today"
-        subtitle="Your daily brief: what is overdue, blocked or due today, drawn from the work items your account can read."
-        actions={
-          <>
-            <SourceBadge mode={mode} detail={mixed ? "mixed sources" : undefined} />
-            <p className="text-xs text-muted-foreground">
-              {lastSync
-                ? `Last sync: ${lastSync.outcome} · ${fmtDateTime(lastSync.finished_at || lastSync.started_at)}`
-                : "No sync has run yet"}
-            </p>
-          </>
-        }
-      />
+      <PageHeader title="Today" subtitle={longDate(today)} />
 
-      {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-lg border border-border bg-card" />
-          ))}
-        </div>
+      <div className="rounded-lg border border-border bg-card p-4">
+        <p className="text-lg font-semibold tracking-tight">
+          {rows.length} of {open.length} items need attention this week
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+          <span>
+            {lastSync ? `Last synced ${fmtRelative(lastSync.finished_at || lastSync.started_at)}` : "No sync has run yet"}
+          </span>
+          <span aria-hidden="true">·</span>
+          <Link to="/operations" className="font-medium text-primary underline-offset-4 hover:underline">
+            Integrations &amp; operations
+          </Link>
+        </p>
+      </div>
+
+      {itemsQuery.isLoading ? (
+        <Skeleton />
+      ) : itemsQuery.isError ? (
+        <ErrorState
+          message={itemsQuery.error?.message || "The request failed."}
+          onRetry={() => itemsQuery.refetch()}
+        />
       ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Overdue"
-            value={overdue.length}
-            hint="Past due, not done"
-            icon={AlertTriangle}
-            tone={overdue.length ? "danger" : "good"}
-          />
-          <StatCard label="Due today" value={dueToday.length} hint="Deadline is today" icon={CalendarClock} />
-          <StatCard label="Blocked or stuck" value={atRisk.length} hint="Waiting on something" icon={CircleSlash} tone={atRisk.length ? "warn" : "default"} />
-          <StatCard label="In progress" value={inProgress.length} hint="Currently being worked" icon={ListChecks} />
-        </div>
+        <AttentionList rows={rows} />
       )}
-
-      <section className="rounded-lg border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold">Needs attention</h2>
-          <span className="text-xs text-muted-foreground">Overdue, blocked or stuck</span>
-        </div>
-        {isLoading ? (
-          <div className="space-y-2 p-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-8 animate-pulse rounded bg-muted" />
-            ))}
-          </div>
-        ) : attention.length === 0 ? (
-          <p className="p-6 text-sm text-muted-foreground">Nothing is overdue, blocked or stuck right now.</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {attention.map((item) => (
-              <li key={item.id} className="px-4 py-3">
-                <Link to="/items/$itemId" params={{ itemId: item.id }} className="group flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-sm font-medium group-hover:underline">{item.title}</span>
-                  <span className="text-xs text-muted-foreground">{item.board_name}</span>
-                  <span className={cn("rounded-full border px-2 py-0.5 text-xs", STATUS_CHIP[item.status] || "")}>
-                    {item.status}
-                  </span>
-                  <span className="ml-auto text-xs text-muted-foreground">{item.owner || "Unassigned"}</span>
-                  <span
-                    className={cn(
-                      "w-full text-xs sm:w-auto",
-                      isOverdue(item, today) ? "font-medium text-red-600" : "text-muted-foreground",
-                    )}
-                  >
-                    due {fmtDate(item.due_date)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
