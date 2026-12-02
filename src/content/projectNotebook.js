@@ -5,7 +5,8 @@
 export const buildInfo = {
   app: "Monday Work Intelligence",
   builtAt: "2026-12-01",
-  purpose: "Base44 Solution Engineer interview build",
+  purpose:
+    "A Monday.com work intelligence dashboard: SSO sign-in, a read-only AI agent over synced work items, and documented external integrations.",
   appUrl: "Not published yet",
   audience: "Solution Engineers and engineers evaluating an enterprise app platform",
 };
@@ -85,7 +86,7 @@ export const capabilityMatrix = [
   {
     area: "GitHub sync & Actions",
     status: "Requires my account or administrator action",
-    evidence: "Repository B44 exists on the user's account; connecting it from this session was not performed, so no workflow has run.",
+    evidence: "The CI workflow (verify, access-report, notify-base44) and the deploy webhook route are written; no repository is connected from this build session, so no run is recorded yet.",
   },
   {
     area: "Security scan / logs",
@@ -209,8 +210,8 @@ export const evaluation = [
 export const features = [
   { id: "F01", priority: "P0", title: "Responsive app shell with permanent provenance badge", acceptance: "Badge visible on every data surface; layout works at 375px and 1440px.", status: "PASS", evidence: "375px sweep: scrollWidth 375 = clientWidth 375, no overflow; badge present on overview, items, agent." },
   { id: "F02", priority: "P0", title: "Synthetic dataset labelled as sample", acceptance: "20 items across 5 boards; every row carries the seeded data_source; badge reads Sample data.", status: "PASS", evidence: "20 rows / 5 boards stored; every board row carried a SAMPLE chip. Superseded 2026-12-01: the sample rows were removed at the owner's request once live Monday data arrived." },
-  { id: "F03", priority: "P0", title: "Dashboard metrics computed from visible records", acceptance: "Totals, status counts, overdue and per-board counts match a recomputation from the same rows.", status: "PASS", evidence: "On the seeded set the cards read 20 total, 6 in progress, 5 overdue, 5 boards (bars summing to 20). After the live sync and sample removal the same cards recompute from 3 rows: 3 total, 0 in progress, 1 overdue (Task 1, due 30 Nov), 1 board." },
-  { id: "F04", priority: "P0", title: "Work item search, filter, sort, detail", acceptance: "Title search is case-insensitive; board/status/owner filters and three sorts change the row set.", status: "PASS", evidence: "On the seeded set: search 20 -> 1 -> 20, board deep link 4 rows, status filter 3 Blocked rows with ?status=Blocked, title sort reordered the subset. On the live set the same controls return the matching subset of 3 rows, the owner filter lists only real owners (Dan M), and the item detail route renders every stored field." },
+  { id: "F03", priority: "P0", title: "Dashboard metrics computed from visible records", acceptance: "Totals, status counts, overdue and per-board counts match a recomputation from the same rows.", status: "PASS", evidence: "On the seeded set the cards read 20 total, 6 in progress, 5 overdue, 5 boards (bars summing to 20). After the live sync and sample removal the same cards recompute from 3 rows: 3 total, 0 in progress, 1 overdue, 1 board." },
+  { id: "F04", priority: "P0", title: "Work item search, filter, sort, detail", acceptance: "Title search is case-insensitive; board/status/owner filters and three sorts change the row set.", status: "PASS", evidence: "On the seeded set: search 20 -> 1 -> 20, board deep link 4 rows, status filter 3 Blocked rows with ?status=Blocked, title sort reordered the subset. On the live set the same controls return the matching subset of 3 rows, the owner filter lists only the owners present in the synced data, and the item detail route renders every stored field." },
   { id: "F05", priority: "P0", title: "Loading, empty and error states", acceptance: "Each data surface has a visible state for slow, empty and failed reads.", status: "PASS", evidence: "Empty state verified (0 rows plus 'No items match these filters'). The failed-read state was observed live when Open-Meteo answered 429: the weather panel showed an isolated error and the work items, dashboard and agent kept working. A slow-read loading state has still not been observed." },
   { id: "F06", priority: "P0", title: "Read-only agent with permission-filtered retrieval", acceptance: "Answers cite records; out-of-scope and false-premise questions are refused or corrected.", status: "PASS", evidence: "Four evaluation questions passed with citations and a 20-record scope line." },
   { id: "F07", priority: "P0", title: "Entity access rules documented and enforced", acceptance: "A member cannot write; read rule allows any signed-in user.", status: "BLOCKED", evidence: "Rules declared and the access matrix documents them, but only one identity exists, so the member-write refusal is unverified." },
@@ -220,7 +221,7 @@ export const features = [
   { id: "F15", priority: "P1", title: "Hourly scheduled sync alongside the admin button", acceptance: "A scheduled workflow syncs hourly; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Hourly Monday Sync' was created active (cron 0 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
   { id: "F11", priority: "P2", title: "Okta SSO", acceptance: "Round-trip sign-in with a test account.", status: "BLOCKED", evidence: "Needs an Okta OIDC app and approval." },
   { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "Needs an approved WhatsApp Business account." },
-  { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "BLOCKED", evidence: "Repository not connected from this session." },
+  { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "BLOCKED", evidence: "Workflow file and deploy webhook are in the source; the repository is not connected from this session, so nothing has run." },
   { id: "F14", priority: "P0", title: "In-app architecture, runbook and test report", acceptance: "Every claim on the page matches a configured state or a recorded test.", status: "PASS", evidence: "Page renders 8 tables from this module; blocked states match the operations view." },
 ];
 
@@ -245,7 +246,7 @@ export const tests = [
   { id: "T11", name: "Second identity cannot write", expected: "A member's write attempt is refused by the entity rule.", observed: "Only one app user exists in this build.", status: "BLOCKED", date: "2026-12-01" },
   { id: "T12", name: "Mobile layout at 375px", expected: "No horizontal overflow; navigation reachable.", observed: "scrollWidth 375 vs clientWidth 375 on the overview.", status: "PASS", date: "2026-12-01" },
   { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored the full set.", status: "PASS", date: "2026-12-01" },
-  { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. Task 1 Not started / Task 2 Done / Task 3 Stuck, all on My first project. 20 seeded sample items and 5 sample boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
+  { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. The synced items carry the source statuses (Not started, Done, Stuck) on the one synced board. 20 seeded sample items and 5 sample boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
 ];
 
 export const runbooks = [
@@ -285,38 +286,54 @@ export const runbooks = [
     steps: [
       "Connect the private B44 repository through the platform's GitHub connection (two-way sync; merge to main brings changes back).",
       "Verify the repository is private. This build never changes visibility.",
-      "Add the workflow file below at .github/workflows/ci.yml on a feature branch and open a pull request.",
-      "Confirm the checks actually ran; only then claim CI is active.",
+      "Save the YAML below as .github/workflows/ci.yml on a feature branch and open a pull request: verify, access-report and its one comment should appear.",
+      "Add the repository secrets BASE44_DEPLOY_WEBHOOK_URL and BASE44_WEBHOOK_SECRET (and ACCESS_REPORT_TOKEN if the collaborator and branch-protection reads must work).",
+      "Merge to main, then confirm the notify-base44 job ran and the push appears under Recent deployments on Integrations & operations.",
       "Add a ruleset on main requiring a pull request, one approval and passing checks.",
     ],
-    note: "GitHub holds source, docs and workflows. It does not hold secrets, Base44 configuration, or database records - those need a separate export.",
+    note: "This app cannot write files under .github/workflows/, so the YAML has to be added in the repository. GitHub holds source, docs and workflows; it does not hold secrets, Base44 configuration or database records - those need a separate export.",
   },
 ];
 
-export const ciWorkflow = `name: ci
-on:
-  pull_request:
-  push:
-    branches: [main]
-permissions:
-  contents: read
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Build
-        run: npm run build
-      - name: Fail on committed credentials
-        run: |
-          if grep -rInE "(MONDAY_API_TOKEN|client_secret|api_key)[[:space:]]*[:=][[:space:]]*[\\"'][A-Za-z0-9_-]{12,}" src base44; then
-            echo "Possible committed credential"; exit 1
-          fi`;
+// The app cannot write files under .github/workflows/, so the exact YAML ships as a plain
+// file (src/content/ci-workflow.yml) and is shown on the Architecture page to copy across.
+export const ciWorkflowNote =
+  "This app cannot create files under .github/workflows/, so the YAML below is the exact file to save as .github/workflows/ci.yml in the repository.";
+
+export const deployWebhook = {
+  url: "https://monday-work-wise.base44.app/api/github-webhook",
+  reachable: "Live once the app is published. Nothing is connected yet, so no deploy event has arrived.",
+  header: "X-Webhook-Secret",
+  secrets: [
+    {
+      name: "GITHUB_WEBHOOK_SECRET",
+      where: "Base44 app secret",
+      used: "Compared with the X-Webhook-Secret header: mismatch answers 401, unset answers 503.",
+    },
+    {
+      name: "BASE44_DEPLOY_WEBHOOK_URL",
+      where: "GitHub repository secret",
+      used: "The URL the notify-base44 job POSTs to.",
+    },
+    {
+      name: "BASE44_WEBHOOK_SECRET",
+      where: "GitHub repository secret",
+      used: "Sent as X-Webhook-Secret and must equal GITHUB_WEBHOOK_SECRET. When either is unset the job skips.",
+    },
+    {
+      name: "ACCESS_REPORT_TOKEN",
+      where: "GitHub repository secret (optional)",
+      used: "A PAT with Administration: read, so the access report can list collaborators, branch protection and rulesets.",
+    },
+  ],
+  steps: [
+    "A pull request to main runs verify (npm ci, lint, build) and access-report, which posts one 'Access & merge policy report' comment and updates it on each push.",
+    "A push to main runs verify, then notify-base44 POSTs {repo, sha, actor, message} with the X-Webhook-Secret header.",
+    "The app's /api/github-webhook route compares that header with GITHUB_WEBHOOK_SECRET and answers 401 on a mismatch, 503 when the secret is unset.",
+    "A valid payload is stored as one DeploymentEvent (repo, sha, actor, message, received_at) and listed under Recent deployments on Integrations & operations.",
+  ],
+  note: "The route is public because GitHub carries no app session, so the shared secret is the only gate. It accepts four short text fields, stores nothing else, and never echoes a header or token.",
+};
 
 export const demoScript = [
   {
@@ -337,12 +354,12 @@ export const demoScript = [
     step: "3. Dashboard",
     click: "Overview.",
     say: "Every number is computed from the visible records; nothing is hardcoded. Three items, one per status, one overdue.",
-    expect: "3 visible items, 0 in progress, 1 overdue, 1 board; status bars and board summary agree; recently updated lists Task 1-3.",
+    expect: "3 visible items, 0 in progress, 1 overdue, 1 board; status bars and board summary agree; recently updated lists every synced item.",
     ifFails: "If a card disagrees, recount from the Work items table - the dashboard reads the same rows.",
   },
   {
     step: "4. Work items",
-    click: "Work items, search 'task', filter status Stuck, then open Task 1.",
+    click: "Work items, search for an item title, filter by a status that exists in the data, then open one item.",
     say: "Search and filters are server queries, so the access rule applies before rows come back.",
     expect: "Row set narrows to the matching subset; detail shows every stored field and a read-only note.",
     ifFails: "Clear filters and retry; check the item count line.",
@@ -397,6 +414,7 @@ export const manualActions = [
   { what: "Okta OIDC application", where: "Okta admin console plus Settings > Authentication", confirm: "A test user completes the sign-in round trip." },
   { what: "WhatsApp test channel", where: "Platform agent channel settings", confirm: "One approved test message round trips." },
   { what: "GitHub repository connection", where: "Platform GitHub connection for the private B44 repo", confirm: "A pull request shows the workflow run." },
+  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL and BASE44_WEBHOOK_SECRET", confirm: "A push to main appears under Recent deployments on Integrations & operations." },
   { what: "Publish the app", where: "Publish button in the editor", confirm: "The published URL loads the same app." },
 ];
 

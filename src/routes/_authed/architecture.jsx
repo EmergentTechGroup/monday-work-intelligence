@@ -7,8 +7,9 @@ import {
   agentDesign,
   buildInfo,
   capabilityMatrix,
-  ciWorkflow,
+  ciWorkflowNote,
   dataLifecycle,
+  deployWebhook,
   demoScript,
   evaluation,
   failureHandling,
@@ -20,6 +21,7 @@ import {
   scope,
   tests,
 } from "@/content/projectNotebook";
+import ciWorkflow from "@/content/ci-workflow.yml?raw";
 
 export const Route = createFileRoute("/_authed/architecture")({
   head: () => ({
@@ -42,6 +44,7 @@ const SECTIONS = [
   ["features", "Feature checklist"],
   ["tests", "Test report"],
   ["runbooks", "Setup runbooks"],
+  ["deploy", "Deploy webhook"],
   ["walkthrough", "Walkthrough"],
   ["manual", "Manual actions required"],
   ["limits", "Limitations & hardening"],
@@ -261,10 +264,48 @@ function ArchitecturePage() {
                 </div>
               ))}
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-sm font-semibold">Proposed CI workflow (not yet run)</h3>
+                <h3 className="text-sm font-semibold">CI workflow (.github/workflows/ci.yml)</h3>
+                <p className="mt-1 text-xs text-muted-foreground">{ciWorkflowNote}</p>
                 <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 text-xs leading-relaxed">
                   <code>{ciWorkflow}</code>
                 </pre>
+              </div>
+            </div>
+          </Section>
+
+          <Section
+            id="deploy"
+            title="Deploy webhook &amp; CI/CD"
+            hint="Push to main → GitHub Actions → this app's webhook → one DeploymentEvent → Recent deployments."
+          >
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Webhook endpoint</p>
+                <p className="mt-1 break-all font-mono text-xs">{deployWebhook.url}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{deployWebhook.reachable}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Header <code>{deployWebhook.header}</code>. {deployWebhook.note}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="text-sm font-semibold">Flow</h3>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  {deployWebhook.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="mb-2 text-sm font-semibold">Secrets</h3>
+                <DataTable
+                  columns={[
+                    { key: "name", label: "Name" },
+                    { key: "where", label: "Lives in" },
+                    { key: "used", label: "Purpose" },
+                  ]}
+                  rows={deployWebhook.secrets}
+                  dense
+                />
               </div>
             </div>
           </Section>

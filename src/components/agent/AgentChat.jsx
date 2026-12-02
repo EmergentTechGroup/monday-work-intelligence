@@ -9,8 +9,8 @@ import { fmtDateTime } from "@/lib/format";
 const SUGGESTIONS = [
   "Which items are blocked, and who owns them?",
   "How many items are overdue and which boards are they on?",
-  "Summarize the work on My first project.",
-  "What is the status of each item on My first project?",
+  "Summarize the work on the synced board.",
+  "How are the synced items split by status?",
   "Which items are due soon and who owns them?",
 ];
 

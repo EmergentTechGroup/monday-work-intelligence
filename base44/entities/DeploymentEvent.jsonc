@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "name": "DeploymentEvent",
+  "description": "One deploy notification received from the GitHub CI workflow. Stores only the repo, commit, actor and message the workflow sent - never a secret or a token.",
+  "properties": {
+    "repo": {
+      "type": "string",
+      "description": "owner/name of the repository that pushed"
+    },
+    "sha": {
+      "type": "string",
+      "description": "Commit sha the push pointed at"
+    },
+    "actor": {
+      "type": "string",
+      "description": "GitHub account that triggered the push"
+    },
+    "message": {
+      "type": "string",
+      "description": "Commit message, truncated to 500 characters"
+    },
+    "received_at": {
+      "type": "string",
+      "description": "ISO timestamp of when this app accepted the webhook call"
+    }
+  },
+  "required": [
+    "repo",
+    "sha"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

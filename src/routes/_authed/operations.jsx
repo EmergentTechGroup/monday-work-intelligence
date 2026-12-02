@@ -8,6 +8,7 @@ import { getIntegrationState, runMondaySync } from "@/lib/server-fns";
 import { useAuth } from "@/lib/AuthContext";
 import ServiceCard from "@/components/operations/ServiceCard";
 import SyncHistory from "@/components/operations/SyncHistory";
+import DeploymentEvents from "@/components/operations/DeploymentEvents";
 import WeatherPanel from "@/components/WeatherPanel";
 
 export const Route = createFileRoute("/_authed/operations")({
@@ -45,6 +46,14 @@ function OperationsPage() {
     queryKey: ["sync-runs"],
     queryFn: async () => {
       const page = await base44.entities.SyncRun.list({ limit: 10, sort: "-started_at" });
+      return page?.items ?? [];
+    },
+  });
+
+  const { data: deploys = [] } = useQuery({
+    queryKey: ["deployment-events"],
+    queryFn: async () => {
+      const page = await base44.entities.DeploymentEvent.list({ limit: 5, sort: "-received_at" });
       return page?.items ?? [];
     },
   });
@@ -126,6 +135,14 @@ function OperationsPage() {
           <span className="text-xs text-muted-foreground">Last 10 attempts</span>
         </div>
         <SyncHistory runs={runs} />
+      </section>
+
+      <section className="rounded-lg border border-border bg-card">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <h2 className="text-sm font-semibold">Recent deployments</h2>
+          <span className="text-xs text-muted-foreground">Posted by the GitHub workflow</span>
+        </div>
+        <DeploymentEvents events={deploys} />
       </section>
 
       {runs.some((r) => r.outcome === "blocked") ? (
