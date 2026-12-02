@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "name": "WeatherReading",
+  "description": "The most recent successful Open-Meteo reading for the fixed location. Kept so the panel can serve a reading younger than 30 minutes from the store, and fall back to it when the API is unavailable. Holds no credential and no visitor data.",
+  "properties": {
+    "location_key": {
+      "type": "string",
+      "description": "Stable key for the fixed location, e.g. tokyo"
+    },
+    "location_name": {
+      "type": "string"
+    },
+    "temperature_c": {
+      "type": "number"
+    },
+    "wind_kmh": {
+      "type": "number"
+    },
+    "weather_code": {
+      "type": "number"
+    },
+    "observed_at": {
+      "type": "string",
+      "description": "Observation timestamp reported by Open-Meteo"
+    },
+    "fetched_at": {
+      "type": "string",
+      "description": "When this app last read the API successfully"
+    },
+    "source": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "location_key",
+    "fetched_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

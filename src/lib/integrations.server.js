@@ -303,8 +303,13 @@ export async function syncMondayBoards({ asAdmin, triggeredBy }) {
   });
 }
 
-/** Public, credential-free weather read (Open-Meteo). Failures are returned, never thrown. */
-export async function fetchDemoWeather() {
+const WEATHER_LOCATION_KEY = "tokyo";
+const WEATHER_SOURCE = "Open-Meteo (no credential)";
+const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000;
+const WEATHER_RETRY_BACKOFF_MS = 1500;
+
+/** One Open-Meteo read. Never throws: a failure comes back as { ok: false }. */
+async function readOpenMeteoOnce() {
   const params = new URLSearchParams({
     latitude: String(WEATHER_LOCATION.latitude),
     longitude: String(WEATHER_LOCATION.longitude),
@@ -318,47 +323,111 @@ export async function fetchDemoWeather() {
     if (!response.ok) {
       return {
         ok: false,
-        error_category: categorize({ status: response.status }),
-        error_message:
-          response.status === 429
-            ? "Open-Meteo rate-limited this request (HTTP 429). It limits by caller and the free endpoint is shared, so wait a minute and press Refresh."
-            : `Open-Meteo answered HTTP ${response.status}.`,
-        location: WEATHER_LOCATION.name,
-        source: "Open-Meteo (no credential)",
+        category: categorize({ status: response.status }),
+        detail: `Open-Meteo answered HTTP ${response.status}.`,
       };
     }
     const payload = await response.json();
     const current = payload?.current;
     if (!current || typeof current.temperature_2m !== "number") {
-      return {
-        ok: false,
-        error_category: "malformed_response",
-        error_message: "Open-Meteo returned an unexpected payload.",
-        location: WEATHER_LOCATION.name,
-        source: "Open-Meteo (no credential)",
-      };
+      return { ok: false, category: "malformed_response", detail: "Open-Meteo returned an unexpected payload." };
     }
     return {
       ok: true,
-      temperature_c: current.temperature_2m,
-      wind_kmh: current.wind_speed_10m,
-      weather_code: current.weather_code,
-      observed_at: current.time,
-      fetched_at: new Date().toISOString(),
-      location: WEATHER_LOCATION.name,
-      source: "Open-Meteo (no credential)",
+      reading: {
+        temperature_c: current.temperature_2m,
+        wind_kmh: current.wind_speed_10m,
+        weather_code: current.weather_code,
+        observed_at: current.time,
+        fetched_at: new Date().toISOString(),
+      },
     };
   } catch (error) {
     const category = categorize(error);
     return {
       ok: false,
-      error_category: category,
-      error_message:
-        category === "timeout" ? "Open-Meteo did not answer within 8s." : "Could not reach Open-Meteo.",
-      location: WEATHER_LOCATION.name,
-      source: "Open-Meteo (no credential)",
+      category,
+      detail: category === "timeout" ? "Open-Meteo did not answer within 8s." : "Could not reach Open-Meteo.",
     };
   }
+}
+
+const weatherPayload = (reading, { cached, stale, ageMinutes }) => ({
+  ok: true,
+  temperature_c: reading.temperature_c,
+  wind_kmh: reading.wind_kmh,
+  weather_code: reading.weather_code,
+  observed_at: reading.observed_at,
+  fetched_at: reading.fetched_at,
+  location: WEATHER_LOCATION.name,
+  source: WEATHER_SOURCE,
+  cached,
+  stale,
+  age_minutes: Number.isFinite(ageMinutes) ? ageMinutes : null,
+});
+
+/** The stored reading is optional: if the store cannot be read, the live call still runs. */
+async function loadCachedReading(asAdmin) {
+  try {
+    const page = await asAdmin.entities.WeatherReading.list({ limit: 1, sort: "-fetched_at" });
+    return page?.items?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Weather for the fixed location, read server-side and cached.
+ * - A stored reading younger than 30 minutes is served without calling the API.
+ * - Otherwise the API is called, retried once after a short backoff.
+ * - If both attempts fail, the stored reading is served with its timestamp; an error is
+ *   returned only when nothing has ever been stored.
+ */
+export async function readWeather({ asAdmin }) {
+  const cached = await loadCachedReading(asAdmin);
+  const ageMs = cached ? Date.now() - Date.parse(cached.fetched_at) : Number.POSITIVE_INFINITY;
+  const ageMinutes = Math.floor(ageMs / 60000);
+
+  if (cached && ageMs >= 0 && ageMs < WEATHER_CACHE_TTL_MS) {
+    return weatherPayload(cached, { cached: true, stale: false, ageMinutes });
+  }
+
+  let attempt = await readOpenMeteoOnce();
+  if (!attempt.ok) {
+    await new Promise((resolve) => setTimeout(resolve, WEATHER_RETRY_BACKOFF_MS));
+    attempt = await readOpenMeteoOnce();
+  }
+
+  if (attempt.ok) {
+    const record = {
+      location_key: WEATHER_LOCATION_KEY,
+      location_name: WEATHER_LOCATION.name,
+      source: WEATHER_SOURCE,
+      ...attempt.reading,
+    };
+    try {
+      if (cached) await asAdmin.entities.WeatherReading.update(cached.id, record);
+      else await asAdmin.entities.WeatherReading.create(record);
+    } catch {
+      // The live reading is still returned; only the cache write failed.
+    }
+    return weatherPayload(record, { cached: false, stale: false, ageMinutes: 0 });
+  }
+
+  if (cached) {
+    return weatherPayload(cached, { cached: true, stale: true, ageMinutes });
+  }
+
+  return {
+    ok: false,
+    error_category: attempt.category,
+    error_message:
+      attempt.category === "rate_limit"
+        ? "Open-Meteo rate-limited this request (HTTP 429) and no earlier reading is stored yet. It limits by caller, so a retry in a minute is the fix."
+        : attempt.detail,
+    location: WEATHER_LOCATION.name,
+    source: WEATHER_SOURCE,
+  };
 }
 
 export const describeWeatherCode = (code) => {

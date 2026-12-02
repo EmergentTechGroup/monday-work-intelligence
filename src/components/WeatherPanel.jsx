@@ -50,8 +50,9 @@ export default function WeatherPanel() {
             Outside API unavailable
           </p>
           <p className="mt-1 text-xs">
-            {data?.error_message || error?.message || "The weather request failed."} This failure is isolated — work
-            items, the dashboard and the agent are unaffected.
+            {data?.error_message || error?.message || "The weather request failed."} No saved reading is available yet,
+            so there is nothing to fall back to. This failure is isolated — work items, the dashboard and the agent are
+            unaffected.
           </p>
           {data?.error_category ? <p className="mt-1 text-xs">Category: {data.error_category}</p> : null}
         </div>
@@ -75,6 +76,12 @@ export default function WeatherPanel() {
               <dd className="text-foreground">{fmtDateTime(data.fetched_at)}</dd>
             </div>
           </dl>
+          {data.cached ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Last updated {fmtDateTime(data.fetched_at)} · served from the saved reading
+              {data.stale ? " because Open-Meteo could not be reached" : ""}.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </section>

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { fetchDemoWeather, hasMondayToken, syncMondayBoards } from "@/lib/integrations.server";
+import { hasMondayToken, readWeather, syncMondayBoards } from "@/lib/integrations.server";
 import { runWorkAgent } from "@/lib/workAgent.server";
 import { buildConsolePayload, readWhatsAppConfig, signPayload } from "@/lib/whatsapp.server";
 
@@ -24,10 +24,13 @@ export const getIntegrationState = createServerFn({ method: "GET" })
     };
   });
 
-/** Public no-credential outside data source. Isolated: a failure never breaks the rest of the app. */
+/**
+ * Outside data source, read on the server and cached for 30 minutes in a stored record.
+ * Isolated: a failure falls back to the saved reading and never breaks the rest of the app.
+ */
 export const getWeather = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(async () => fetchDemoWeather());
+  .handler(async ({ context }) => readWeather({ asAdmin: context.getBase44().asServiceRole }));
 
 /** Manual, read-only Monday.com sync. Writes a SyncRun record with counts and a sanitized error. */
 export const runMondaySync = createServerFn({ method: "POST" })

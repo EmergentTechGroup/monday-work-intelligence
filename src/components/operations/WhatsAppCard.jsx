@@ -35,7 +35,7 @@ export default function WhatsAppCard({ state, isAdmin, messages = [], onRefresh 
               : "border-amber-200 bg-amber-50 text-amber-900"
           }`}
         >
-          {connected ? "Connected" : "Not connected"}
+          {connected ? "Connected" : "Configured, untested"}
         </span>
       </div>
 

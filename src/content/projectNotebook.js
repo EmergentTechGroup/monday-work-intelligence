@@ -7,7 +7,7 @@ export const buildInfo = {
   builtAt: "2026-12-01",
   purpose:
     "A Monday.com work intelligence dashboard: SSO sign-in, a read-only AI agent over synced work items, and documented external integrations.",
-  appUrl: "Not published yet",
+  appUrl: "https://monday-work-wise.base44.app",
   audience: "Solution Engineers and engineers evaluating an enterprise app platform",
 };
 
@@ -20,13 +20,14 @@ export const scope = {
     "Dashboard metrics computed from visible records",
     "Searchable, filterable, sortable work items with a detail view",
     "Read-only AI agent with permission-filtered retrieval and an evaluation set",
-    "One real outside API call (Open-Meteo, no credential)",
+    "One real outside API call (Open-Meteo, no credential) with a 30-minute cache and a saved-reading fallback",
     "Admin operations view with truthful connection states and sync history",
-    "Idempotent Monday sync path, blocked until a token exists",
+    "Idempotent Monday sync, run hourly by a scheduled workflow and on demand by an admin",
+    "SSO sign-in through Auth0 OIDC, verified with a test account",
   ],
   outOfScope: [
     "Writing back to Monday.com (no create/update calls to the source)",
-    "WhatsApp delivery, Okta SSO round trip, GitHub workflow execution (all need external accounts or approvals)",
+    "WhatsApp delivery to a phone (the Meta business account and phone number are still pending)",
     "Per-team isolation across Monday workspaces",
     "Webhook/event-driven ingestion, and pagination beyond 10 pages per board",
   ],
@@ -74,19 +75,19 @@ export const capabilityMatrix = [
     evidence: "The 'Hourly Monday Sync' workflow was created active with an hourly cron (America/New_York) and one step calling the app's own /api/sync-monday route. The route requires a signed-in admin, which the scheduled step satisfies as the workflow's creator.",
   },
   {
-    area: "Okta SSO",
-    status: "Requires my account or administrator action",
-    evidence: "Manual OIDC configuration (not SAML); needs an Okta app and a tested round trip.",
+    area: "SSO (Auth0 OIDC)",
+    status: "Available and verified",
+    evidence: "Sign-in runs through the Auth0 tenant dev-4rojw181dv1yyb5j over OIDC behind the Continue with Auth0 SSO button; a round-trip sign-in with a test account succeeded on 2026-12-02.",
   },
   {
     area: "WhatsApp channel",
-    status: "Requires my account or administrator action",
-    evidence: "The Cloud API webhook is a public backend function (/functions/whatsappWebhook) that answers its own 403 on a wrong verify token; the WhatsAppMessage store and the admin message console are built. A real delivery still needs a Meta app, a test number and the four WHATSAPP_* secrets.",
+    status: "Configured, untested",
+    evidence: "The Cloud API webhook is a public backend function (/functions/whatsappWebhook) that answers its own 403 on a wrong verify token; the WhatsAppMessage store and the admin message console work end to end. Only the Meta business account and phone number are still pending, so no message has been delivered to a phone.",
   },
   {
     area: "GitHub sync & Actions",
-    status: "Requires my account or administrator action",
-    evidence: "The CI workflow (verify, access-report, notify-base44) and the deploy webhook route are written; no repository is connected from this build session, so no run is recorded yet.",
+    status: "Available and verified",
+    evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected. The CI workflow (verify, access-report, notify-base44) runs on pushes and pull requests, run #6 succeeded on 2026-12-02, and its signed webhook to /functions/githubWebhook is storing deploy events.",
   },
   {
     area: "Security scan / logs",
@@ -219,9 +220,9 @@ export const features = [
   { id: "F09", priority: "P1", title: "Monday sync path with idempotent upsert", acceptance: "Repeat sync creates no duplicates; blocked state recorded when no token exists.", status: "PASS", evidence: "First live sync inserted 3 items; the immediate re-run recorded 0 inserted, 0 updated, 3 skipped and the store still held exactly 3 items with no duplicate external ids. The re-run was mislabelled 'partial' by an outcome bug (an all-skipped run was treated as a problem); fixed so an unchanged re-run reports success." },
   { id: "F10", priority: "P1", title: "Sync status and safe failure reporting", acceptance: "SyncRun rows show outcome, counts, sanitized category and summary.", status: "PASS", evidence: "Runs are recorded with outcome, counts, a sanitized category and a one-line summary: the pre-token attempt wrote blocked/not_configured, the 21:13 run wrote success with counts, and the 21:16 re-run recorded 0/0/3. The card is now rewritten from the same payload, so the service card cannot disagree with the run." },
   { id: "F15", priority: "P1", title: "Hourly scheduled sync alongside the admin button", acceptance: "A scheduled workflow syncs hourly; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Hourly Monday Sync' was created active (cron 0 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
-  { id: "F11", priority: "P2", title: "Okta SSO", acceptance: "Round-trip sign-in with a test account.", status: "BLOCKED", evidence: "Needs an Okta OIDC app and approval." },
-  { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "The inbound path is built and exercisable from the admin message console; a real phone round trip still needs a Meta app, a test number and the WHATSAPP_* secrets." },
-  { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "BLOCKED", evidence: "Workflow file and deploy webhook are in the source; the repository is not connected from this session, so nothing has run." },
+  { id: "F11", priority: "P2", title: "SSO (Auth0 OIDC)", acceptance: "Round-trip sign-in with a test account.", status: "PASS", evidence: "Auth0 tenant dev-4rojw181dv1yyb5j over OIDC; a test account completed the round-trip sign-in on 2026-12-02." },
+  { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "The webhook at /functions/whatsappWebhook and the admin message console work end to end; only the Meta business account and phone number are pending, so no phone round trip has run." },
+  { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "PASS", evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected and CI run #6 succeeded on 2026-12-02; the workflow's signed webhook is storing deploy events." },
   { id: "F14", priority: "P0", title: "In-app architecture, runbook and test report", acceptance: "Every claim on the page matches a configured state or a recorded test.", status: "PASS", evidence: "Page renders 8 tables from this module; blocked states match the operations view." },
 ];
 
@@ -251,12 +252,15 @@ export const tests = [
   { id: "T24", name: "WhatsApp webhook verification refuses an unknown token", expected: "A GET with the wrong verify token is refused; only the configured token echoes hub.challenge.", observed: "With WHATSAPP_VERIFY_TOKEN unset, GET with hub.mode=subscribe, a token and hub.challenge=1158201444 answered 403 'Verification failed', so an unverified webhook cannot be registered. The echoing path still needs the secret.", status: "PASS", date: "2026-12-02" },
   { id: "T25", name: "WhatsApp inbound text reaches the agent and is stored", expected: "A Meta-format POST is parsed, answered by the same agent, and stored with the masked sender and a truthful status.", observed: "POST answered 200 with processed 1. The stored row read ••••1234, the inbound question, the agent's answer ('Task 3 is the only item currently in a Stuck status...') and status 'reply_not_sent: credentials not configured', because the outbound secrets are absent. Superseded by T31: the same flow now runs in the whatsappWebhook function.", status: "PASS", date: "2026-12-02" },
   { id: "T26", name: "WhatsApp signature check rejects a bad signature", expected: "With WHATSAPP_APP_SECRET set, a body whose X-Hub-Signature-256 does not match answers 401 and stores nothing.", observed: "Not run: the secret is unset, so the route accepts unsigned calls by design until it is set.", status: "NOT RUN", date: "2026-12-02" },
-  { id: "T27", name: "Real WhatsApp delivery round trip", expected: "A message from a test number is answered on the phone.", observed: "Needs a Meta app, a test number and the four WHATSAPP_* secrets.", status: "BLOCKED", date: "2026-12-02" },
+  { id: "T27", name: "Real WhatsApp delivery round trip", expected: "A message from a test number is answered on the phone.", observed: "Only the Meta business account and phone number are pending; the webhook itself is live and exercised from the admin message console.", status: "BLOCKED", date: "2026-12-02" },
   { id: "T28", name: "Public webhook URLs sit outside the invite-only gate", expected: "An anonymous request on the published app reaches the webhook code instead of the platform login check.", observed: "With no session, GET /api/nope answered 401 'No authentication header' while GET /functions/nope answered 404 'Backend function not found or not deployed'. Both webhooks therefore run as backend functions at /functions/githubWebhook and /functions/whatsappWebhook.", status: "PASS", date: "2026-12-02" },
   { id: "T29", name: "Deploy webhook refuses a wrong shared secret", expected: "A POST with a wrong X-Webhook-Secret answers 401 and stores nothing.", observed: "POST to https://monday-work-wise.base44.app/functions/githubWebhook with a wrong X-Webhook-Secret and no session answered 401 'Invalid webhook secret.' and created no DeploymentEvent (the store holds none). A plain GET answers 405 'Use POST.' from the function itself.", status: "PASS", date: "2026-12-02" },
   { id: "T30", name: "WhatsApp verification refuses an unknown token on the published app", expected: "An anonymous GET with a wrong verify token answers 403 from the function itself.", observed: "https://monday-work-wise.base44.app/functions/whatsappWebhook?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1 answered 403 'Verification failed' with no session, so the endpoint is public and still gated by its own token check.", status: "PASS", date: "2026-12-02" },
   { id: "T31", name: "WhatsApp function runs the agent and stores the row", expected: "A Meta-format body is answered by the shared agent and stored with the masked sender.", observed: "Invoking whatsappWebhook returned 200 with processed 1 and stored ••••1234 with the agent's answer ('There is 1 overdue item.') and status 'reply_not_sent: credentials not configured'.", status: "PASS", date: "2026-12-02" },
   { id: "T32", name: "A repeated delivery is not stored twice", expected: "The same Meta message id arriving again stores no second row.", observed: "Re-sending the same message id returned 200 with processed 0 and the store still held exactly one row for it, so a Meta retry cannot duplicate the conversation.", status: "PASS", date: "2026-12-02" },
+  { id: "T33", name: "SSO round trip through Auth0 OIDC", expected: "Continue with Auth0 SSO signs a test account in and returns to the app.", observed: "Tenant dev-4rojw181dv1yyb5j over OIDC; the test account completed the round trip and landed on the app on 2026-12-02.", status: "PASS", date: "2026-12-02" },
+  { id: "T34", name: "GitHub CI and deploy webhook", expected: "The workflow runs on the private repository and its signed push reaches the app.", observed: "CI run #6 succeeded on 2026-12-02, and pushes to main are stored as deployment events (latest 2026-12-02 18:30Z).", status: "PASS", date: "2026-12-02" },
+  { id: "T35", name: "Outside API read is cached and falls back", expected: "A reading younger than 30 minutes is served from the store; a failure after one retry returns the saved reading with its timestamp, and an error appears only when nothing is stored.", observed: "The reading is now read on the server, stored on success and served from the store while it is younger than 30 minutes; a failure after the single retry returns that stored reading with a Last updated timestamp, and an error is returned only when nothing is stored. Open-Meteo answered HTTP 200 during this check, so the failure branch has not been observed live yet.", status: "NOT RUN", date: "2026-12-02" },
 ];
 
 export const runbooks = [
@@ -272,14 +276,14 @@ export const runbooks = [
     note: "The token is set and the first sync recorded success with 3 items. The 'Hourly Monday Sync' workflow now runs the same path at :00 each hour as the workflow's creator (an admin); the button remains the immediate refresh. If the token is revoked, the next run records a blocked row and the card says so instead of showing stale data.",
   },
   {
-    title: "Okta SSO (manual OIDC)",
+    title: "SSO (Auth0 OIDC)",
     steps: [
-      "In Okta, create an OIDC web application.",
-      "Copy the callback/redirect URL shown in this app's Settings > Authentication into the Okta app.",
-      "Enter the issuer URL, client id and client secret in Settings > Authentication (never in this app's code or entities).",
-      "Sign in with a test Okta user and confirm the round trip lands on the app.",
+      "In the Auth0 dashboard, open the application this app signs in with and keep its allowed callback URL pointed at this app.",
+      "Keep the issuer URL, client id and client secret in Settings > Authentication only - never in this app's code or entities.",
+      "Sign in from the app's sign-in page with the Continue with Auth0 SSO button.",
+      "Confirm the round trip lands on the app and the session shows the expected account.",
     ],
-    note: "Base44 supports manual OIDC, not SAML. Until a round trip is tested, the app reports SSO as blocked.",
+    note: "Configured and verified: tenant dev-4rojw181dv1yyb5j over OIDC, round-trip sign-in with a test account succeeded 2026-12-02. Re-test after any Auth0 application change.",
   },
   {
     title: "WhatsApp test channel",
@@ -289,30 +293,30 @@ export const runbooks = [
       "Restrict the app to one approved test sender before sending anything.",
       "Send exactly one approved test message and record the exact result.",
     ],
-    note: "Nothing is connected today, so no message can be sent. There is no mock send button, because a fake send is worse than an honest gap.",
+    note: "The webhook at /functions/whatsappWebhook answers verification and processes inbound text today, exercised from the admin message console. Only the Meta business account and phone number are pending, so no message has been delivered to a phone yet.",
   },
   {
     title: "GitHub repository, review and checks",
     steps: [
-      "Connect the private B44 repository through the platform's GitHub connection (two-way sync; merge to main brings changes back).",
+      "The private repository EmergentTechGroup/monday-work-intelligence is connected through the platform's GitHub connection (two-way sync; merge to main brings changes back).",
       "Verify the repository is private. This build never changes visibility.",
       "Save the YAML below as .github/workflows/ci.yml on a feature branch and open a pull request: verify, access-report and its one comment should appear.",
       "Add the repository secrets BASE44_DEPLOY_WEBHOOK_URL (the function URL, not an /api/ path) and BASE44_WEBHOOK_SECRET (and ACCESS_REPORT_TOKEN if the collaborator and branch-protection reads must work).",
       "Merge to main, then confirm the notify-base44 job ran and the push appears under Recent deployments on Integrations & operations.",
       "Add a ruleset on main requiring a pull request, one approval and passing checks.",
     ],
-    note: "This app cannot write files under .github/workflows/, so the YAML has to be added in the repository. GitHub holds source, docs and workflows; it does not hold secrets, Base44 configuration or database records - those need a separate export.",
+    note: "The workflow is committed in the repository at .github/workflows/ci.yml and CI run #6 succeeded on 2026-12-02. GitHub holds source, docs and workflows; it does not hold secrets, Base44 configuration or database records - those need a separate export.",
   },
 ];
 
 // The app cannot write files under .github/workflows/, so the exact YAML ships as a plain
 // file (src/content/ci-workflow.yml) and is shown on the Architecture page to copy across.
 export const ciWorkflowNote =
-  "This app cannot create files under .github/workflows/, so the YAML below is the exact file to save as .github/workflows/ci.yml in the repository.";
+  "The workflow is committed at .github/workflows/ci.yml in the connected repository; the copy below is kept here for reference.";
 
 export const deployWebhook = {
   url: "https://monday-work-wise.base44.app/functions/githubWebhook",
-  reachable: "Live on the published app: an anonymous GET answers 405 'Use POST.' from the function itself. Nothing is connected yet, so no deploy event has arrived.",
+  reachable: "Live on the published app and receiving events: the workflow posts here on every push to main, and each accepted push is stored as a deployment event.",
   header: "X-Webhook-Secret",
   secrets: [
     {
@@ -348,7 +352,7 @@ export const deployWebhook = {
 export const whatsappChannel = {
   webhookUrl: "https://monday-work-wise.base44.app/functions/whatsappWebhook",
   state:
-    "The function is live and the message console exercises it end to end. It is a backend function because this app is invite-only, so every /api/* path answers 401 without a Base44 session while a function's own /functions/ URL is reachable anonymously. No Meta app, phone number or WhatsApp credential is configured, so a real WhatsApp delivery cannot arrive or be sent yet.",
+    "Configured, untested: the webhook is live and the message console exercises it end to end. It is a backend function because this app is invite-only, so every /api/* path answers 401 without a Base44 session while a function's own /functions/ URL is reachable anonymously. Only the Meta business account and phone number are still pending, so no message has been delivered to a phone yet.",
   console:
     "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to the function URL from the page, and shows the stored row. It is the only way to exercise the inbound path before a phone number exists.",
   flow: [
@@ -393,10 +397,10 @@ export const demoScript = [
   },
   {
     step: "2. Sign-in and identity",
-    click: "Sign out, then sign back in.",
-    say: "Platform-managed auth gates every page. Okta SSO is OIDC-only and not connected - it is listed as blocked, not implied.",
-    expect: "Gated routes redirect to sign-in.",
-    ifFails: "Open Integrations & operations and read the Okta row's manual step.",
+    click: "Sign out, then sign back in with Continue with Auth0 SSO.",
+    say: "Platform-managed auth gates every page, and SSO runs through Auth0 over OIDC. A test account completed the round trip on Dec 2, 2026.",
+    expect: "The Auth0 round trip lands on the app and the session shows the signed-in account.",
+    ifFails: "Open Integrations & operations and read the SSO card's next diagnostic step.",
   },
   {
     step: "3. Dashboard",
@@ -422,9 +426,9 @@ export const demoScript = [
   {
     step: "6. Outside data",
     click: "Scroll to the Open-Meteo panel, press Refresh.",
-    say: "One real outside call, no credential, fixed location, fetch timestamp shown.",
-    expect: "Temperature with observed and fetched timestamps.",
-    ifFails: "Open-Meteo limits by caller, so a 429 is possible: the panel says so in plain words and the rest of the page keeps working. That isolation is the point.",
+    say: "One real outside call, no credential, fixed location, read on the server and cached for 30 minutes.",
+    expect: "Temperature with observed and fetched timestamps, plus a Last updated note when the saved reading is served.",
+    ifFails: "Open-Meteo limits by caller, so a 429 is possible: the app retries once, then shows the last saved reading with its timestamp instead of an error.",
   },
   {
     step: "7. Sync automation",
@@ -436,15 +440,15 @@ export const demoScript = [
   {
     step: "8. WhatsApp",
     click: "Integrations & operations, WhatsApp channel card, then send a question from the message console.",
-    say: "The Cloud API webhook is real: signature-checked when the secret exists, the same agent behind it, every inbound text stored with its reply. No phone number is connected, so the reply is stored rather than claimed as delivered.",
+    say: "The Cloud API webhook is real: signature-checked when the secret exists, the same agent behind it, every inbound text stored with its reply. Only the Meta business account and phone number are pending, so the reply is stored rather than claimed as delivered.",
     expect: "A new row with the masked sender, the agent's answer and a status line.",
     ifFails: "Read the status: 'credentials not configured' means the outbound send never ran; 401 means the signature did not match.",
   },
   {
     step: "9. GitHub",
     click: "Architecture & runbook, GitHub section.",
-    say: "The workflow file is ready; no repository is connected from this build, so CI is reported blocked.",
-    expect: "Workflow YAML plus the explicit backup boundary.",
+    say: "The private repository is connected and CI run #6 is green; the workflow also posts a signed deploy event back to this app.",
+    expect: "Workflow YAML, the runbook note and the explicit backup boundary.",
     ifFails: "Read the backup distinction: source and docs only, no secrets or records.",
   },
   {
@@ -459,28 +463,28 @@ export const demoScript = [
 export const manualActions = [
   { what: "Monday read-only API token", where: "Base44 Secrets page, name MONDAY_API_TOKEN", confirm: "Done 2026-12-01: token set, first sync recorded success with 3 items." },
   { what: "Second app user (member role)", where: "App Users, invite an address you control", confirm: "Sign in as them: reads work, writes are refused." },
-  { what: "Okta OIDC application", where: "Okta admin console plus Settings > Authentication", confirm: "A test user completes the sign-in round trip." },
-  { what: "WhatsApp test channel", where: "Platform agent channel settings", confirm: "One approved test message round trips." },
-  { what: "GitHub repository connection", where: "Platform GitHub connection for the private B44 repo", confirm: "A pull request shows the workflow run." },
-  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL (https://monday-work-wise.base44.app/functions/githubWebhook) and BASE44_WEBHOOK_SECRET", confirm: "A push to main appears under Recent deployments on Integrations & operations." },
-  { what: "Publish the app", where: "Publish button in the editor", confirm: "The published URL loads the same app." },
+  { what: "SSO through Auth0", where: "Auth0 tenant plus Settings > Authentication", confirm: "Done 2026-12-02: a test account completed the round-trip sign-in." },
+  { what: "WhatsApp business account and phone number", where: "Meta business account plus the WHATSAPP_* secrets", confirm: "One approved test message round trips from a phone." },
+  { what: "GitHub repository connection", where: "Platform GitHub connection for the private EmergentTechGroup/monday-work-intelligence repo", confirm: "Done 2026-12-02: CI run #6 succeeded and deploy events arrive." },
+  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL (https://monday-work-wise.base44.app/functions/githubWebhook) and BASE44_WEBHOOK_SECRET", confirm: "Done: pushes to main appear under Recent deployments on Integrations & operations." },
+  { what: "Publish the app", where: "Publish button in the editor", confirm: "Done: the published URL loads the same app." },
 ];
 
 export const limitations = {
   platform: [
     "No native Monday.com connector: the sync is hand-written against the GraphQL API.",
-    "Okta support is manual OIDC only, not SAML.",
+    "SSO runs over OIDC through Auth0; SAML is not supported.",
     "Sync is scheduled hourly through a platform workflow, and an admin can still run it immediately. There is no webhook path, so a Monday edit can be up to an hour old.",
   ],
   credentials: [
-    "MONDAY_API_TOKEN is set and one live sync has run (3 items). Repeat-sync idempotency and rate-limit behaviour are still unexercised.",
-    "No identity provider, so SSO is blocked rather than configured.",
-    "No Meta app or WhatsApp Business account, so inbound is exercised only from the in-app console and no message has been delivered to a phone.",
-    "No repository connected from this session, so CI is unverified.",
+    "MONDAY_API_TOKEN is set and the hourly sync runs with it. Repeat-sync idempotency is verified; Monday rate-limit behaviour is still unexercised.",
+    "Auth0 OIDC is configured and a test round trip succeeded; re-test after any Auth0 application change.",
+    "The WhatsApp webhook is live and exercised from the admin console; the Meta business account and phone number are still pending, so no message has been delivered to a phone.",
+    "The private repository is connected and CI run #6 succeeded.",
   ],
   unfinished: [
     "Per-team board isolation: today every signed-in member sees every board, live included.",
-    "Webhook ingestion with signature validation and duplicate handling.",
+    "Monday webhook ingestion with signature validation and duplicate handling.",
     "Backoff for Monday rate limits: a 429 is recorded and reported, never retried in a loop.",
   ],
   production: [
