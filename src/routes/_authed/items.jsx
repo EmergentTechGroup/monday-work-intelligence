@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { base44 } from "@/api/base44Client";
+import PageHeader from "@/components/PageHeader";
 import FiltersBar from "@/components/items/FiltersBar";
 import WorkItemTable from "@/components/items/WorkItemTable";
 import SourceBadge from "@/components/SourceBadge";
@@ -78,15 +79,11 @@ function WorkItemsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Work items</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Filtering, sorting and search run as server queries, so access rules apply before rows are returned.
-          </p>
-        </div>
-        <SourceBadge mode={mode} />
-      </div>
+      <PageHeader
+        title="Work items"
+        subtitle="Search, filter and sort every work item you can read; the query runs on the server, so access rules apply first."
+        actions={<SourceBadge mode={mode} />}
+      />
 
       <FiltersBar filters={filters} setFilters={setFilters} boards={boards} owners={owners} resultCount={items.length} />
 

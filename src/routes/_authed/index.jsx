@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, CalendarClock, FolderKanban, ListChecks } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
 import SourceBadge from "@/components/SourceBadge";
 import WeatherPanel from "@/components/WeatherPanel";
@@ -49,22 +50,20 @@ function Overview() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Work sourced from Monday.com boards. Every number below is computed from the records this view can read.
-          </p>
-        </div>
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-          <SourceBadge mode={mode} detail={mixed ? `${liveCount} live / ${total - liveCount} sample` : undefined} />
-          <p className="text-xs text-muted-foreground">
-            {lastSync
-              ? `Last sync: ${lastSync.outcome} · ${fmtDateTime(lastSync.finished_at || lastSync.started_at)}`
-              : "No sync has run yet"}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Overview"
+        subtitle="Monday Work Intelligence turns your monday.com boards into clear answers: see what is happening, ask about it, and act on what needs attention."
+        actions={
+          <>
+            <SourceBadge mode={mode} detail={mixed ? `${liveCount} live / ${total - liveCount} sample` : undefined} />
+            <p className="text-xs text-muted-foreground">
+              {lastSync
+                ? `Last sync: ${lastSync.outcome} · ${fmtDateTime(lastSync.finished_at || lastSync.started_at)}`
+                : "No sync has run yet"}
+            </p>
+          </>
+        }
+      />
 
       <WhatThisAppDoes />
 

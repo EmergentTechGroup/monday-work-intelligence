@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { getIntegrationState, runMondaySync } from "@/lib/server-fns";
 import { useAuth } from "@/lib/AuthContext";
+import PageHeader from "@/components/PageHeader";
 import ServiceCard from "@/components/operations/ServiceCard";
 import SyncHistory from "@/components/operations/SyncHistory";
 import DeploymentEvents from "@/components/operations/DeploymentEvents";
@@ -91,12 +92,10 @@ function OperationsPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Integrations &amp; operations</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Each service reports its real state. No credential values or raw payloads are shown anywhere on this page.
-        </p>
-      </div>
+      <PageHeader
+        title="Integrations & operations"
+        subtitle="Each service reports its real state; no credential values or raw payloads are shown on this page."
+      />
 
       <section className="rounded-lg border border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

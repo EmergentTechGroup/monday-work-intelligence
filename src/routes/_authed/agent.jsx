@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import PageHeader from "@/components/PageHeader";
 import AgentChat from "@/components/agent/AgentChat";
 import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
@@ -17,16 +18,11 @@ function AgentPage() {
   const { mode } = useSourceMode();
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Ask the work agent</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Retrieval runs with your credentials, so only records you may read are ever sent to the model. Read-only:
-            it cannot change a board or an item.
-          </p>
-        </div>
-        <SourceBadge mode={mode} />
-      </div>
+      <PageHeader
+        title="Ask the work agent"
+        subtitle="Read-only answers grounded in the work items you can read; it cannot change a board or an item."
+        actions={<SourceBadge mode={mode} />}
+      />
       <AgentChat />
     </div>
   );

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, CircleSlash } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import DataTable from "@/components/notebook/DataTable";
 import StatusPill from "@/components/notebook/StatusPill";
 import {
@@ -70,17 +71,15 @@ function ArchitecturePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Architecture &amp; runbook</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          The project notebook: what is built, how access is enforced, what has actually been tested, and what still
-          needs a human. Built {buildInfo.builtAt} · {buildInfo.purpose}.
-        </p>
-      </div>
+      <PageHeader
+        title="Architecture & runbook"
+        subtitle="The project notebook: what is built, how access is enforced, what has been tested, and what still needs a human."
+      />
 
       <section id="purpose" className="scroll-mt-20">
         <h2 className="text-lg font-semibold tracking-tight">Purpose</h2>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{mission}</p>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{mission}</p>
+        <p className="mt-2 text-xs text-muted-foreground">Built {buildInfo.builtAt}.</p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">

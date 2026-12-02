@@ -38,6 +38,13 @@ export function sanitizeReturnTo(raw) {
   }
 }
 
+// Where a plain sign-in lands. A deep link that sent someone to /login still wins.
+export const POST_AUTH_HOME = "/today";
+
+export function postAuthDestination(returnTo) {
+  return !returnTo || returnTo === "/" ? POST_AUTH_HOME : returnTo;
+}
+
 // The current page as a returnTo value: same rules as any other destination, so
 // an auth page or a bootstrap param never becomes the way back.
 export function currentPath() {

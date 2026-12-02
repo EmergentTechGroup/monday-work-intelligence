@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 export default function StatCard({ label, value, hint, tone = "default", icon: Icon }) {
   const tones = {
-    default: "text-foreground",
+    default: "text-primary",
     warn: "text-amber-600",
     danger: "text-red-600",
     good: "text-emerald-600",
