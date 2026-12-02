@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signWhatsAppTestMessage } from "@/lib/server-fns";
 import { fmtDateTime } from "@/lib/format";
+import { whatsappChannel } from "@/content/projectNotebook";
 
 /**
  * Admin message console: the server signs a real Meta-format payload with WHATSAPP_APP_SECRET,
- * and this posts it to the app's own webhook route so the inbound path runs end to end.
+ * and this posts it to the public webhook function so the inbound path runs end to end.
  */
 export default function WhatsAppConsole({ latest, onTested }) {
   const sign = useServerFn(signWhatsAppTestMessage);
@@ -28,7 +29,7 @@ export default function WhatsAppConsole({ latest, onTested }) {
       }
       const headers = { "Content-Type": "application/json" };
       if (signed.signature) headers["X-Hub-Signature-256"] = signed.signature;
-      const response = await fetch("/api/whatsapp-webhook", { method: "POST", headers, body: signed.raw });
+      const response = await fetch(whatsappChannel.webhookUrl, { method: "POST", headers, body: signed.raw });
       const body = await response.json().catch(() => ({}));
       setOutcome({ http: response.status, body, signed: Boolean(signed.signature) });
       await onTested?.();
@@ -64,7 +65,7 @@ export default function WhatsAppConsole({ latest, onTested }) {
             <p className="text-destructive">{outcome.error}</p>
           ) : (
             <p className="text-muted-foreground">
-              POST /api/whatsapp-webhook → HTTP {outcome.http} · processed {outcome.body?.processed ?? 0} ·{" "}
+              POST /functions/whatsappWebhook → HTTP {outcome.http} · processed {outcome.body?.processed ?? 0} ·{" "}
               {outcome.signed ? "signature verified against WHATSAPP_APP_SECRET" : "sent unsigned (WHATSAPP_APP_SECRET unset)"}
             </p>
           )}

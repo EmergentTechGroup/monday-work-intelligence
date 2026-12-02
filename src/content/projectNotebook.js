@@ -81,7 +81,7 @@ export const capabilityMatrix = [
   {
     area: "WhatsApp channel",
     status: "Requires my account or administrator action",
-    evidence: "The Cloud API webhook route, the WhatsAppMessage store and the admin message console are built; a real delivery still needs a Meta app, a test number and the four WHATSAPP_* secrets.",
+    evidence: "The Cloud API webhook is a public backend function (/functions/whatsappWebhook) that answers its own 403 on a wrong verify token; the WhatsAppMessage store and the admin message console are built. A real delivery still needs a Meta app, a test number and the four WHATSAPP_* secrets.",
   },
   {
     area: "GitHub sync & Actions",
@@ -247,11 +247,16 @@ export const tests = [
   { id: "T12", name: "Mobile layout at 375px", expected: "No horizontal overflow; navigation reachable.", observed: "scrollWidth 375 vs clientWidth 375 on the overview.", status: "PASS", date: "2026-12-01" },
   { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored the full set.", status: "PASS", date: "2026-12-01" },
   { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. The synced items carry the source statuses (Not started, Done, Stuck) on the one synced board. 20 seeded sample items and 5 sample boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
-  { id: "T23", name: "Deploy webhook refuses an unproven caller", expected: "No header and a wrong header are both refused; nothing is stored.", observed: "Before GITHUB_WEBHOOK_SECRET existed the route answered 503 with 'not configured'. After the secret was set, a call with no header and a call with a wrong X-Webhook-Secret both answered 401 'Invalid webhook secret' and wrote no DeploymentEvent. The accepted path is still unexercised, because only the GitHub workflow can send the real secret.", status: "PASS", date: "2026-12-02" },
+  { id: "T23", name: "Deploy webhook refuses an unproven caller", expected: "No header and a wrong header are both refused; nothing is stored.", observed: "Before GITHUB_WEBHOOK_SECRET existed the route answered 503 with 'not configured'. After the secret was set, a call with no header and a call with a wrong X-Webhook-Secret both answered 401 'Invalid webhook secret' and wrote no DeploymentEvent. The accepted path is still unexercised, because only the GitHub workflow can send the real secret. Superseded by T29 and T30: /api/* sits behind the app's invite-only gate, so the same checks now run in the githubWebhook function.", status: "PASS", date: "2026-12-02" },
   { id: "T24", name: "WhatsApp webhook verification refuses an unknown token", expected: "A GET with the wrong verify token is refused; only the configured token echoes hub.challenge.", observed: "With WHATSAPP_VERIFY_TOKEN unset, GET with hub.mode=subscribe, a token and hub.challenge=1158201444 answered 403 'Verification failed', so an unverified webhook cannot be registered. The echoing path still needs the secret.", status: "PASS", date: "2026-12-02" },
-  { id: "T25", name: "WhatsApp inbound text reaches the agent and is stored", expected: "A Meta-format POST is parsed, answered by the same agent, and stored with the masked sender and a truthful status.", observed: "POST answered 200 with processed 1. The stored row read ••••1234, the inbound question, the agent's answer ('Task 3 is the only item currently in a Stuck status...') and status 'reply_not_sent: credentials not configured', because the outbound secrets are absent.", status: "PASS", date: "2026-12-02" },
+  { id: "T25", name: "WhatsApp inbound text reaches the agent and is stored", expected: "A Meta-format POST is parsed, answered by the same agent, and stored with the masked sender and a truthful status.", observed: "POST answered 200 with processed 1. The stored row read ••••1234, the inbound question, the agent's answer ('Task 3 is the only item currently in a Stuck status...') and status 'reply_not_sent: credentials not configured', because the outbound secrets are absent. Superseded by T31: the same flow now runs in the whatsappWebhook function.", status: "PASS", date: "2026-12-02" },
   { id: "T26", name: "WhatsApp signature check rejects a bad signature", expected: "With WHATSAPP_APP_SECRET set, a body whose X-Hub-Signature-256 does not match answers 401 and stores nothing.", observed: "Not run: the secret is unset, so the route accepts unsigned calls by design until it is set.", status: "NOT RUN", date: "2026-12-02" },
   { id: "T27", name: "Real WhatsApp delivery round trip", expected: "A message from a test number is answered on the phone.", observed: "Needs a Meta app, a test number and the four WHATSAPP_* secrets.", status: "BLOCKED", date: "2026-12-02" },
+  { id: "T28", name: "Public webhook URLs sit outside the invite-only gate", expected: "An anonymous request on the published app reaches the webhook code instead of the platform login check.", observed: "With no session, GET /api/nope answered 401 'No authentication header' while GET /functions/nope answered 404 'Backend function not found or not deployed'. Both webhooks therefore run as backend functions at /functions/githubWebhook and /functions/whatsappWebhook.", status: "PASS", date: "2026-12-02" },
+  { id: "T29", name: "Deploy webhook refuses a wrong shared secret", expected: "A POST with a wrong X-Webhook-Secret answers 401 and stores nothing.", observed: "POST to https://monday-work-wise.base44.app/functions/githubWebhook with a wrong X-Webhook-Secret and no session answered 401 'Invalid webhook secret.' and created no DeploymentEvent (the store holds none). A plain GET answers 405 'Use POST.' from the function itself.", status: "PASS", date: "2026-12-02" },
+  { id: "T30", name: "WhatsApp verification refuses an unknown token on the published app", expected: "An anonymous GET with a wrong verify token answers 403 from the function itself.", observed: "https://monday-work-wise.base44.app/functions/whatsappWebhook?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1 answered 403 'Verification failed' with no session, so the endpoint is public and still gated by its own token check.", status: "PASS", date: "2026-12-02" },
+  { id: "T31", name: "WhatsApp function runs the agent and stores the row", expected: "A Meta-format body is answered by the shared agent and stored with the masked sender.", observed: "Invoking whatsappWebhook returned 200 with processed 1 and stored ••••1234 with the agent's answer ('There is 1 overdue item.') and status 'reply_not_sent: credentials not configured'.", status: "PASS", date: "2026-12-02" },
+  { id: "T32", name: "A repeated delivery is not stored twice", expected: "The same Meta message id arriving again stores no second row.", observed: "Re-sending the same message id returned 200 with processed 0 and the store still held exactly one row for it, so a Meta retry cannot duplicate the conversation.", status: "PASS", date: "2026-12-02" },
 ];
 
 export const runbooks = [
@@ -280,7 +285,7 @@ export const runbooks = [
     title: "WhatsApp test channel",
     steps: [
       "Use an approved WhatsApp Business account and a dedicated test number - never a personal number.",
-      "Configure the channel for this app's agent in the platform agent settings and register the callback URL it shows.",
+      "In the Meta app, set the callback URL to https://monday-work-wise.base44.app/functions/whatsappWebhook, subscribe to the messages field, and use the same string as WHATSAPP_VERIFY_TOKEN.",
       "Restrict the app to one approved test sender before sending anything.",
       "Send exactly one approved test message and record the exact result.",
     ],
@@ -292,7 +297,7 @@ export const runbooks = [
       "Connect the private B44 repository through the platform's GitHub connection (two-way sync; merge to main brings changes back).",
       "Verify the repository is private. This build never changes visibility.",
       "Save the YAML below as .github/workflows/ci.yml on a feature branch and open a pull request: verify, access-report and its one comment should appear.",
-      "Add the repository secrets BASE44_DEPLOY_WEBHOOK_URL and BASE44_WEBHOOK_SECRET (and ACCESS_REPORT_TOKEN if the collaborator and branch-protection reads must work).",
+      "Add the repository secrets BASE44_DEPLOY_WEBHOOK_URL (the function URL, not an /api/ path) and BASE44_WEBHOOK_SECRET (and ACCESS_REPORT_TOKEN if the collaborator and branch-protection reads must work).",
       "Merge to main, then confirm the notify-base44 job ran and the push appears under Recent deployments on Integrations & operations.",
       "Add a ruleset on main requiring a pull request, one approval and passing checks.",
     ],
@@ -306,8 +311,8 @@ export const ciWorkflowNote =
   "This app cannot create files under .github/workflows/, so the YAML below is the exact file to save as .github/workflows/ci.yml in the repository.";
 
 export const deployWebhook = {
-  url: "https://monday-work-wise.base44.app/api/github-webhook",
-  reachable: "Live once the app is published. Nothing is connected yet, so no deploy event has arrived.",
+  url: "https://monday-work-wise.base44.app/functions/githubWebhook",
+  reachable: "Live on the published app: an anonymous GET answers 405 'Use POST.' from the function itself. Nothing is connected yet, so no deploy event has arrived.",
   header: "X-Webhook-Secret",
   secrets: [
     {
@@ -334,25 +339,25 @@ export const deployWebhook = {
   steps: [
     "A pull request to main runs verify (npm ci, lint, build) and access-report, which posts one 'Access & merge policy report' comment and updates it on each push.",
     "A push to main runs verify, then notify-base44 POSTs {repo, sha, actor, message} with the X-Webhook-Secret header.",
-    "The app's /api/github-webhook route compares that header with GITHUB_WEBHOOK_SECRET and answers 401 on a mismatch, 503 when the secret is unset.",
+    "The githubWebhook function compares that header with GITHUB_WEBHOOK_SECRET and answers 401 on a mismatch, 503 when the secret is unset.",
     "A valid payload is stored as one DeploymentEvent (repo, sha, actor, message, received_at) and listed under Recent deployments on Integrations & operations.",
   ],
-  note: "The route is public because GitHub carries no app session, so the shared secret is the only gate. It accepts four short text fields, stores nothing else, and never echoes a header or token.",
+  note: "It is a backend function because this app is invite-only: every /api/* path answers 401 without a Base44 session, while a function's own /functions/ URL is reachable anonymously. GitHub carries no session either, so the shared secret is the only gate. It accepts four short text fields, stores nothing else, and never echoes a header or token.",
 };
 
 export const whatsappChannel = {
-  webhookUrl: "https://monday-work-wise.base44.app/api/whatsapp-webhook",
+  webhookUrl: "https://monday-work-wise.base44.app/functions/whatsappWebhook",
   state:
-    "The route is live and the message console exercises it end to end. No Meta app, phone number or WhatsApp credential is configured, so a real WhatsApp delivery cannot arrive or be sent yet.",
+    "The function is live and the message console exercises it end to end. It is a backend function because this app is invite-only, so every /api/* path answers 401 without a Base44 session while a function's own /functions/ URL is reachable anonymously. No Meta app, phone number or WhatsApp credential is configured, so a real WhatsApp delivery cannot arrive or be sent yet.",
   console:
-    "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to this route from the page, and shows the stored row. It is the only way to exercise the inbound path before a phone number exists.",
+    "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to the function URL from the page, and shows the stored row. It is the only way to exercise the inbound path before a phone number exists.",
   flow: [
-    "Meta verifies the webhook once with GET: hub.mode=subscribe and hub.verify_token must equal WHATSAPP_VERIFY_TOKEN, and the route echoes hub.challenge. Anything else answers 403.",
+    "Meta verifies the webhook once with GET: hub.mode=subscribe and hub.verify_token must equal WHATSAPP_VERIFY_TOKEN, and the function echoes hub.challenge. Anything else answers 403.",
     "An inbound message arrives as POST. The exact raw body is hashed with HMAC-SHA256 using WHATSAPP_APP_SECRET and compared with X-Hub-Signature-256; a mismatch answers 401 and nothing is processed.",
     "entry[].changes[].value.messages[] is parsed for type=text. Other message types are ignored rather than guessed at.",
     "The text goes to the same read-only agent the in-app chat uses. There is no app session on this path, so the read uses the service-role client over the same bounded record set.",
     "The reply is sent to graph.facebook.com/v21.0/{WHATSAPP_PHONE_NUMBER_ID}/messages with a bearer token, then one WhatsAppMessage row is stored: sender masked to the last 4 digits, inbound text, reply, status and received_at.",
-    "The route answers 200 to Meta even when a step fails, so a failure is stored on the row instead of being retried in a loop.",
+    "The function answers 200 to Meta even when a step fails, so a failure is stored on the row instead of being retried in a loop.",
   ],
   secrets: [
     { name: "WHATSAPP_VERIFY_TOKEN", used: "Must equal hub.verify_token during the one-time GET verification." },
@@ -457,7 +462,7 @@ export const manualActions = [
   { what: "Okta OIDC application", where: "Okta admin console plus Settings > Authentication", confirm: "A test user completes the sign-in round trip." },
   { what: "WhatsApp test channel", where: "Platform agent channel settings", confirm: "One approved test message round trips." },
   { what: "GitHub repository connection", where: "Platform GitHub connection for the private B44 repo", confirm: "A pull request shows the workflow run." },
-  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL and BASE44_WEBHOOK_SECRET", confirm: "A push to main appears under Recent deployments on Integrations & operations." },
+  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL (https://monday-work-wise.base44.app/functions/githubWebhook) and BASE44_WEBHOOK_SECRET", confirm: "A push to main appears under Recent deployments on Integrations & operations." },
   { what: "Publish the app", where: "Publish button in the editor", confirm: "The published URL loads the same app." },
 ];
 

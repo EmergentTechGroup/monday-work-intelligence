@@ -5,7 +5,7 @@ export default function DeploymentEvents({ events = [] }) {
     return (
       <div className="px-4 py-6 text-sm text-muted-foreground">
         No deploy event has arrived yet. The GitHub workflow posts to{" "}
-        <code className="text-xs">/api/github-webhook</code> on every push to main; a wrong or missing secret is refused
+        <code className="text-xs">/functions/githubWebhook</code> on every push to main; a wrong or missing secret is refused
         with 401 and stored nowhere.
       </div>
     );

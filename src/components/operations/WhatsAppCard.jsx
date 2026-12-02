@@ -1,8 +1,11 @@
 import { Check, Minus } from "lucide-react";
+import { whatsappChannel } from "@/content/projectNotebook";
 import WhatsAppConsole from "./WhatsAppConsole";
 import WhatsAppMessages from "./WhatsAppMessages";
 
-export const WHATSAPP_WEBHOOK_URL = "https://monday-work-wise.base44.app/api/whatsapp-webhook";
+// The public backend-function URL. The editor preview's dev server does not serve /functions/*,
+// so the console posts to this absolute address; the published app serves it on its own host.
+export const WHATSAPP_WEBHOOK_URL = whatsappChannel.webhookUrl;
 
 const FLAGS = [
   ["verify_token", "Verification token"],
@@ -21,8 +24,8 @@ export default function WhatsAppCard({ state, isAdmin, messages = [], onRefresh 
         <div>
           <h2 className="text-sm font-semibold">WhatsApp channel</h2>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-            Meta WhatsApp Cloud API webhook in front of the same read-only agent the chat uses. The route stores every
-            inbound text with its reply and never stores the full sender number.
+            Meta WhatsApp Cloud API webhook in front of the same read-only agent the chat uses. The public function
+            stores every inbound text with its reply and never stores the full sender number.
           </p>
         </div>
         <span
