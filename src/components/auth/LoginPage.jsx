@@ -41,7 +41,13 @@ export function LoginPage() {
   if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
 
   return (
-    <AuthLayout icon={LogIn} title="Welcome back" subtitle="Log in to your account">
+    <AuthLayout
+      icon={LogIn}
+      brand="Monday Work Intelligence"
+      tagline="Your monday.com work, explained, with answers on the web or WhatsApp."
+      title="Welcome back"
+      subtitle="Log in to your account"
+    >
       <GoogleButton returnTo={returnTo} onError={setError} />
       <OrDivider />
       <AuthError>{error}</AuthError>

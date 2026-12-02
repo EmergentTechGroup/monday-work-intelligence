@@ -9,6 +9,7 @@ import ConnectionHealth from "@/components/overview/ConnectionHealth";
 import StatusBars from "@/components/overview/StatusBars";
 import BoardSummary from "@/components/overview/BoardSummary";
 import RecentItems from "@/components/overview/RecentItems";
+import WhatThisAppDoes from "@/components/overview/WhatThisAppDoes";
 import { useSourceMode } from "@/lib/useSourceMode";
 import { fmtDateTime, isOverdue } from "@/lib/format";
 
@@ -64,6 +65,8 @@ function Overview() {
           </p>
         </div>
       </div>
+
+      <WhatThisAppDoes />
 
       {isLoading ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

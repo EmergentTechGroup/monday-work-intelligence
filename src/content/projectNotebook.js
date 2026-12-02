@@ -2,6 +2,9 @@
 // travels with the source into GitHub. Statuses use the agreed labels only:
 // PASS / FAIL / BLOCKED / NOT RUN / MOCKED.
 
+export const mission =
+  "Monday Work Intelligence turns your monday.com boards into clear answers. It pulls every work item into one live dashboard, flags what is overdue, blocked or at risk, and lets anyone ask the AI agent plain-language questions about the work, on the web or over WhatsApp. Engineering delivery from GitHub and outside context sit alongside, so a team lead can see in a minute what needs attention and why.";
+
 export const buildInfo = {
   app: "Monday Work Intelligence",
   builtAt: "2026-12-01",

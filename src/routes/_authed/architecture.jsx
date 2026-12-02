@@ -16,6 +16,7 @@ import {
   features,
   limitations,
   manualActions,
+  mission,
   risks,
   runbooks,
   scope,
@@ -76,6 +77,11 @@ function ArchitecturePage() {
           needs a human. Built {buildInfo.builtAt} · {buildInfo.purpose}.
         </p>
       </div>
+
+      <section id="purpose" className="scroll-mt-20">
+        <h2 className="text-lg font-semibold tracking-tight">Purpose</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{mission}</p>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav className="hidden lg:block">
