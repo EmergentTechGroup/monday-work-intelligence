@@ -24,6 +24,13 @@ import {
   tests,
   whatsappChannel,
 } from "@/content/projectNotebook";
+import { apiCalls, apiCallsNote, secretRows, secretsNote } from "@/content/appGuide";
+import AttentionRules from "@/components/runbook/AttentionRules";
+import HowToVerify from "@/components/runbook/HowToVerify";
+import KnownLimits from "@/components/runbook/KnownLimits";
+import OutsideData from "@/components/runbook/OutsideData";
+import SystemDiagram from "@/components/runbook/SystemDiagram";
+import WhatTheAppDoes from "@/components/runbook/WhatTheAppDoes";
 import ciWorkflow from "@/content/ci-workflow.yml?raw";
 
 export const Route = createFileRoute("/_authed/architecture")({
@@ -37,21 +44,29 @@ export const Route = createFileRoute("/_authed/architecture")({
 });
 
 const SECTIONS = [
+  ["what", "What the app does"],
   ["status", "Status summary"],
+  ["attention", "Needs attention rule"],
   ["capabilities", "Capability matrix"],
   ["access", "Roles & access"],
+  ["diagram", "System diagram"],
   ["flow", "Data flow & trust boundary"],
+  ["api", "API calls"],
+  ["outside", "Outside data"],
   ["lifecycle", "Data lifecycle"],
   ["failures", "Failure handling"],
   ["agent", "Agent design & evaluation"],
   ["whatsapp", "WhatsApp channel"],
+  ["secrets", "Secrets"],
   ["features", "Feature checklist"],
   ["tests", "Test report"],
   ["runbooks", "Setup runbooks"],
   ["deploy", "Deploy webhook"],
+  ["verify", "How to verify"],
   ["walkthrough", "Walkthrough"],
   ["manual", "Manual actions required"],
-  ["limits", "Limitations & hardening"],
+  ["limits", "Known limits"],
+  ["hardening", "Limitations & hardening"],
 ];
 
 function Section({ id, title, children, hint }) {
@@ -75,6 +90,10 @@ function ArchitecturePage() {
         title="Architecture & runbook"
         subtitle="The project notebook: what is built, how access is enforced, what has been tested, and what still needs a human."
       />
+
+      <Section id="what" title="What the app does">
+        <WhatTheAppDoes />
+      </Section>
 
       <section id="purpose" className="scroll-mt-20">
         <h2 className="text-lg font-semibold tracking-tight">Purpose</h2>
@@ -145,6 +164,14 @@ function ArchitecturePage() {
             </div>
           </Section>
 
+          <Section
+            id="attention"
+            title="Needs attention rule"
+            hint="Computed in code, then shared by Today, Overview and the agent, so no two surfaces can disagree."
+          >
+            <AttentionRules />
+          </Section>
+
           <Section id="capabilities" title="Capability matrix" hint="What the platform actually offers, checked in this workspace - not assumed.">
             <DataTable
               columns={[
@@ -168,6 +195,10 @@ function ArchitecturePage() {
             />
           </Section>
 
+          <Section id="diagram" title="System diagram" hint="Six paths through the app, each one end to end.">
+            <SystemDiagram />
+          </Section>
+
           <Section id="flow" title="Data flow & trust boundary">
             <ol className="space-y-2 text-sm">
               <li className="rounded-lg border border-border bg-card p-3">
@@ -180,18 +211,44 @@ function ArchitecturePage() {
                 records.
               </li>
               <li className="rounded-lg border border-border bg-card p-3">
-                <span className="font-medium">3. Service-role client (narrow).</span> Used in exactly two places: the sync
-                writer and the model call. Both are behind an admin check or a read-only data boundary.
+                <span className="font-medium">3. Service-role client (narrow).</span> Used in exactly three places: the
+                sync writer, the model call and the WhatsApp read. Each sits behind an admin check or a read-only data
+                boundary over the same bounded record set.
               </li>
               <li className="rounded-lg border border-border bg-card p-3">
-                <span className="font-medium">4. External calls.</span> Monday and Open-Meteo are called from server code
-                with a 12s / 8s timeout. Responses are treated as untrusted data, normalized, and never logged raw.
+                <span className="font-medium">4. External calls.</span> monday.com, Nager.Date and Open-Meteo are called
+                from server code only: the sync function for monday.com, the outsideContext function for the two public
+                sources, with a 12 second and an 8 second timeout. Responses are treated as untrusted data, normalized,
+                and never logged raw.
               </li>
             </ol>
             <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
               Known boundary weakness: the read rule admits every signed-in user to every board. This is a single-tenant
               build; per-team isolation needs board membership in the read rule.
             </p>
+          </Section>
+
+          <Section id="api" title="API calls" hint="Every outbound call the app makes, and what each one is allowed to do.">
+            <DataTable
+              columns={[
+                { key: "call", label: "Call" },
+                { key: "endpoint", label: "Endpoint" },
+                { key: "caller", label: "Made by" },
+                { key: "credential", label: "Credential" },
+                { key: "limit", label: "Bound" },
+              ]}
+              rows={apiCalls}
+              dense
+            />
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{apiCallsNote}</p>
+          </Section>
+
+          <Section
+            id="outside"
+            title="Outside data"
+            hint="US public holidays and a daily forecast, with no key and no credits."
+          >
+            <OutsideData />
           </Section>
 
           <Section id="lifecycle" title="Data lifecycle">
@@ -278,6 +335,19 @@ function ArchitecturePage() {
                 </ol>
               </div>
             </div>
+          </Section>
+
+          <Section id="secrets" title="Secrets" hint="Where each credential lives and which server code may read it.">
+            <DataTable
+              columns={[
+                { key: "name", label: "Secret" },
+                { key: "purpose", label: "Used for" },
+                { key: "read", label: "Read by" },
+              ]}
+              rows={secretRows}
+              dense
+            />
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{secretsNote}</p>
           </Section>
 
           <Section id="features" title="Feature checklist" hint="A feature is only complete when its acceptance test ran.">
@@ -370,6 +440,14 @@ function ArchitecturePage() {
             </div>
           </Section>
 
+          <Section
+            id="verify"
+            title="How to verify"
+            hint="Each original requirement and the place in the app where it can be checked."
+          >
+            <HowToVerify />
+          </Section>
+
           <Section id="walkthrough" title="12-minute walkthrough">
             <div className="space-y-2">
               {demoScript.map((row) => (
@@ -414,7 +492,11 @@ function ArchitecturePage() {
             </p>
           </Section>
 
-          <Section id="limits" title="Limitations & production hardening">
+          <Section id="limits" title="Known limits" hint="Each limit is visible in the app, not only written here.">
+            <KnownLimits />
+          </Section>
+
+          <Section id="hardening" title="Limitations & production hardening">
             <div className="grid gap-3 md:grid-cols-2">
               {[
                 ["Platform", limitations.platform],
