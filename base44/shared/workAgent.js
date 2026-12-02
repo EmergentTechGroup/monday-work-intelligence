@@ -1,10 +1,10 @@
-// The read-only work agent used by the WhatsApp webhook (a backend function). Runtime-agnostic:
-// the caller passes its own Base44 client, so the entity read rule decides what the model may see
-// before a byte reaches it.
+// The read-only work agent, shared by the in-app chat (a server function) and the WhatsApp
+// webhook (a backend function). Runtime-agnostic: the caller passes its own Base44 client, so the
+// entity read rule decides what the model may see before a byte reaches it.
 //
-// The in-app chat uses src/lib/workAgent.server.js. The platform does not allow imports across the
-// base44/ and src/ boundary, so that file holds a mirror of this one: keep the prompt, schema and
-// retrieval rule identical in both when either changes.
+// The platform does not allow imports across the base44/ and src/ boundary, so this file exists
+// twice, byte for byte: base44/shared/workAgent.js and src/lib/workAgent.server.js. Keep the
+// prompt, schema, retrieval rule and attention rules identical in both when either changes.
 
 export const AGENT_SCHEMA = {
   type: "object",
@@ -29,13 +29,99 @@ const tokens = (text) =>
     .split(/[^a-z0-9]+/)
     .filter((t) => t.length > 2 && !STOPWORDS.has(t));
 
-function buildPrompt({ question, selected, records, today }) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const dayDiff = (fromDate, toDate) =>
+  Math.round((Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / DAY_MS);
+
+const ownerLabel = (item) => String(item?.owner || "").trim() || "Unassigned";
+
+/**
+ * The single definition of "needs attention", identical to the Today page rules:
+ * not Done, and at least one of overdue, blocked, stuck, due within 3 days, no owner.
+ * Computed here in code so the model never has to tally anything.
+ */
+function describeAttention(item, today) {
+  if (!item || item.status === "Done") return { reasons: [], score: 0 };
+
+  const reasons = [];
+  let score = 0;
+  const daysLeft = item.due_date ? dayDiff(today, String(item.due_date).slice(0, 10)) : null;
+
+  if (daysLeft !== null && daysLeft < 0) {
+    reasons.push(`Overdue ${Math.abs(daysLeft)}d`);
+    score += 50 + Math.min(Math.abs(daysLeft), 20);
+  }
+  if (item.status === "Blocked") {
+    reasons.push("Blocked");
+    score += 40;
+  }
+  if (item.status === "Stuck") {
+    reasons.push("Stuck");
+    score += 35;
+  }
+  if (daysLeft === 0) {
+    reasons.push("Due today");
+    score += 30;
+  } else if (daysLeft !== null && daysLeft > 0 && daysLeft <= 3) {
+    reasons.push(`Due in ${daysLeft}d`);
+    score += 15;
+  }
+  if (item.status === "In progress" && !String(item.owner || "").trim()) {
+    reasons.push("No owner");
+    score += 10;
+  }
+
+  return { reasons, score };
+}
+
+function rankAttention(items, today) {
+  return items
+    .map((item) => ({ item, ...describeAttention(item, today) }))
+    .filter((row) => row.reasons.length > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return String(a.item.due_date || "9999-12-31").localeCompare(String(b.item.due_date || "9999-12-31"));
+    });
+}
+
+/** How many at-risk items each owner carries. Unassigned is its own bucket. */
+function ownerRiskCounts(rows) {
+  const counts = {};
+  for (const row of rows) {
+    const owner = ownerLabel(row.item);
+    counts[owner] = (counts[owner] || 0) + 1;
+  }
+  return counts;
+}
+
+/** Five lines, under 700 characters, so it fits a WhatsApp text. */
+function buildBriefing({ records, rows }) {
+  const openCount = records.filter((item) => item.status !== "Done").length;
+  const overdueCount = rows.filter((row) => row.reasons.some((reason) => reason.startsWith("Overdue"))).length;
+  const top = rows.slice(0, 3);
+
+  const lines = [`${openCount} open, ${rows.length} need attention, ${overdueCount} overdue`];
+  for (const row of top) {
+    lines.push(`${row.item.title}, ${ownerLabel(row.item)}, ${row.reasons.join(", ").toLowerCase()}`);
+  }
+  if (top.length) {
+    lines.push(`Suggested nudge: ${ownerLabel(top[0].item) === "Unassigned" ? "the team" : ownerLabel(top[0].item)} about ${top[0].item.title}`);
+  } else {
+    lines.push("Suggested nudge: none needed, nothing needs attention right now");
+  }
+
+  return lines.join("\n").slice(0, 700);
+}
+
+function buildPrompt({ question, selected, records, today, rows }) {
   const statusCounts = {};
   const boardCounts = {};
   for (const item of records) {
     statusCounts[item.status] = (statusCounts[item.status] || 0) + 1;
     boardCounts[item.board_name] = (boardCounts[item.board_name] || 0) + 1;
   }
+  const openCount = records.filter((item) => item.status !== "Done").length;
   const overdue = records.filter((i) => i.due_date && i.due_date < today && i.status !== "Done");
 
   const lines = [];
@@ -46,13 +132,30 @@ function buildPrompt({ question, selected, records, today }) {
     "The visible set is exactly what this user may read. If a question asks about another team, board or person outside it, say that data is not available to them.",
     "If the question has a false premise, correct it from the data instead of agreeing.",
     "For counting questions use the exact aggregate counts below, not the sample.",
+    "NEEDS_ATTENTION_COUNT, ATTENTION_TOP and OWNER_AT_RISK are already computed for you. Never recalculate or add to them.",
+    "When asked what is slipping, what needs attention, or who to nudge, answer with the top items from ATTENTION_TOP, name the owner, give the reason, and cite the item ids.",
     "Cite the item ids you relied on in cited_item_ids. If the data cannot answer, set insufficient_data true and say what is missing.",
     "",
     "TODAY (UTC): " + today,
     "VISIBLE_RECORD_COUNT: " + records.length,
+    "OPEN_ITEM_COUNT: " + openCount,
     "STATUS_COUNTS: " + JSON.stringify(statusCounts),
     "BOARD_COUNTS: " + JSON.stringify(boardCounts),
     "OVERDUE_COUNT: " + overdue.length + " -> " + (overdue.map((i) => i.title).join("; ") || "none"),
+    "NEEDS_ATTENTION_COUNT: " + rows.length,
+    "ATTENTION_TOP: " +
+      JSON.stringify(
+        rows.slice(0, 10).map((row) => ({
+          id: row.item.id,
+          title: row.item.title,
+          owner: ownerLabel(row.item),
+          status: row.item.status,
+          due_date: row.item.due_date || "",
+          score: row.score,
+          reasons: row.reasons,
+        })),
+      ),
+    "OWNER_AT_RISK: " + JSON.stringify(ownerRiskCounts(rows)),
     "SAMPLE_SIZE: " + selected.length + " of " + records.length,
     "",
     "RECORDS_JSON_BEGIN",
@@ -117,11 +220,34 @@ export async function runWorkAgent({ base44, question, privilegedRead = false })
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const prompt = buildPrompt({ question, selected, records, today });
+  const rows = rankAttention(records, today);
   const lastRefreshed = records.reduce(
     (latest, item) => (item.item_updated_at && item.item_updated_at > latest ? item.item_updated_at : latest),
     "",
   );
+  const byId = new Map(records.map((item) => [item.id, item]));
+  const toCitations = (items) =>
+    items
+      .map((item) => byId.get(item.id))
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((item) => ({ id: item.id, title: item.title, board: item.board_name, status: item.status }));
+
+  // The briefing is built from the computed numbers, not by the model, so the format is fixed.
+  if (/^(briefing|weekly briefing)$/i.test(String(question || "").trim())) {
+    const top = rows.slice(0, 3);
+    return {
+      status: "ok",
+      answer: buildBriefing({ records, rows }).slice(0, 2000),
+      citations: toCitations(top.map((row) => row.item)),
+      insufficient_data: false,
+      basis: "Totals and the ranked attention list, computed from the visible records.",
+      records_considered: records.length,
+      data_last_refreshed: lastRefreshed || null,
+    };
+  }
+
+  const prompt = buildPrompt({ question, selected, records, today, rows });
 
   try {
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
@@ -129,12 +255,7 @@ export async function runWorkAgent({ base44, question, privilegedRead = false })
       response_json_schema: AGENT_SCHEMA,
     });
     const parsed = typeof result === "string" ? JSON.parse(result) : result;
-    const byId = new Map(selected.map((item) => [item.id, item]));
-    const citations = (parsed.cited_item_ids || [])
-      .map((id) => byId.get(id))
-      .filter(Boolean)
-      .slice(0, 8)
-      .map((item) => ({ id: item.id, title: item.title, board: item.board_name, status: item.status }));
+    const citations = toCitations((parsed.cited_item_ids || []).map((id) => ({ id })));
 
     return {
       status: "ok",

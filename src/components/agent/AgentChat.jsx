@@ -7,11 +7,9 @@ import { askWorkAgent } from "@/lib/server-fns";
 import { fmtDateTime } from "@/lib/format";
 
 const SUGGESTIONS = [
-  "Which items are blocked, and who owns them?",
-  "How many items are overdue and which boards are they on?",
-  "Summarize the work on the synced board.",
-  "How are the synced items split by status?",
-  "Which items are due soon and who owns them?",
+  "What's slipping this week and who should I nudge?",
+  "Weekly briefing",
+  "What is blocked or stuck right now, and who owns it?",
 ];
 
 export default function AgentChat({ initialQuestion = "" }) {
@@ -61,17 +59,6 @@ export default function AgentChat({ initialQuestion = "" }) {
               The agent is read-only. It answers from records your account is allowed to see, and says so when the data
               does not cover the question.
             </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => send(s)}
-                  className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
           </div>
         ) : (
           messages.map((message, index) =>
@@ -94,12 +81,26 @@ export default function AgentChat({ initialQuestion = "" }) {
         <div ref={endRef} />
       </div>
 
+      <div className="flex flex-wrap gap-2 border-t border-border px-3 pt-3">
+        {SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => send(s)}
+            disabled={pending}
+            className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
-        className="flex items-center gap-2 border-t border-border p-3"
+        className="flex items-center gap-2 p-3"
       >
         <Input
           value={draft}
@@ -149,7 +150,7 @@ function AgentAnswer({ result }) {
       ) : null}
 
       <p className="pl-1 text-[11px] text-muted-foreground">
-        {typeof result.records_considered === "number" ? `${result.records_considered} permitted records in scope · ` : ""}
+        {typeof result.records_considered === "number" ? `Records considered: ${result.records_considered} · ` : ""}
         data last refreshed {result.data_last_refreshed ? fmtDateTime(result.data_last_refreshed) : "unknown"}
       </p>
     </div>
