@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import AttentionList from "@/components/today/AttentionList";
+import ItemPanel from "@/components/items/ItemPanel";
 import { openItems, rankAttention } from "@/lib/attention";
 import { fmtRelative, todayUtc } from "@/lib/format";
 
@@ -55,6 +57,7 @@ function ErrorState({ message, onRetry }) {
 
 function TodayPage() {
   const today = todayUtc();
+  const [openItem, setOpenItem] = useState(null);
 
   const itemsQuery = useQuery({
     queryKey: ["work-items", "today"],
@@ -103,8 +106,10 @@ function TodayPage() {
           onRetry={() => itemsQuery.refetch()}
         />
       ) : (
-        <AttentionList rows={rows} />
+        <AttentionList rows={rows} onOpen={setOpenItem} />
       )}
+
+      <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />
     </div>
   );
 }

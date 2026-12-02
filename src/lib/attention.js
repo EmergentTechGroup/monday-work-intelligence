@@ -8,9 +8,9 @@ const dayDiff = (fromDate, toDate) =>
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
- * The single definition of "needs attention", used by every page.
+ * The single definition of "needs attention", used by every page and the item panel.
  * An item qualifies when it is not Done and at least one reason applies.
- * Returns { reasons, score }; each reason carries its chip tone.
+ * Each reason carries a chip label (text), a chip tone and a plain sentence.
  */
 export function describeAttention(item, today = todayUtc()) {
   if (!item || item.status === "Done") return { reasons: [], score: 0 };
@@ -21,30 +21,45 @@ export function describeAttention(item, today = todayUtc()) {
 
   if (daysLeft !== null && daysLeft < 0) {
     const overdueDays = Math.abs(daysLeft);
-    reasons.push({ code: "overdue", text: `Overdue ${plural(overdueDays, "day")}`, tone: "overdue" });
+    reasons.push({
+      code: "overdue",
+      text: `Overdue ${plural(overdueDays, "day")}`,
+      sentence: `Due ${plural(overdueDays, "day")} ago and not done.`,
+      tone: "overdue",
+    });
     score += 50 + Math.min(overdueDays, 20);
   }
 
   if (item.status === "Blocked") {
-    reasons.push({ code: "blocked", text: "Blocked", tone: "risk" });
+    reasons.push({ code: "blocked", text: "Blocked", sentence: "Blocked and not done.", tone: "risk" });
     score += 40;
   }
 
   if (item.status === "Stuck") {
-    reasons.push({ code: "stuck", text: "Stuck", tone: "risk" });
+    reasons.push({ code: "stuck", text: "Stuck", sentence: "Stuck and not done.", tone: "risk" });
     score += 35;
   }
 
   if (daysLeft === 0) {
-    reasons.push({ code: "due_today", text: "Due today", tone: "neutral" });
+    reasons.push({ code: "due_today", text: "Due today", sentence: "Due today and not done.", tone: "neutral" });
     score += 30;
   } else if (daysLeft !== null && daysLeft > 0 && daysLeft <= 3) {
-    reasons.push({ code: "due_soon", text: `Due in ${plural(daysLeft, "day")}`, tone: "neutral" });
+    reasons.push({
+      code: "due_soon",
+      text: `Due in ${plural(daysLeft, "day")}`,
+      sentence: `Due in ${plural(daysLeft, "day")} and not done.`,
+      tone: "neutral",
+    });
     score += 15;
   }
 
   if (item.status === "In progress" && !String(item.owner || "").trim()) {
-    reasons.push({ code: "no_owner", text: "No owner", tone: "neutral" });
+    reasons.push({
+      code: "no_owner",
+      text: "No owner",
+      sentence: "In progress with no owner assigned.",
+      tone: "neutral",
+    });
     score += 10;
   }
 
@@ -64,4 +79,17 @@ export function rankAttention(items = [], today = todayUtc()) {
       if (b.score !== a.score) return b.score - a.score;
       return String(a.item.due_date || "9999-12-31").localeCompare(String(b.item.due_date || "9999-12-31"));
     });
+}
+
+/** The nudge text an owner receives, built from the same reasons. */
+export function nudgeMessage(item, reasons = []) {
+  const owner = String(item?.owner || "").trim();
+  const greeting = owner ? `Hi ${owner},` : "Hi team,";
+  const why = reasons.length
+    ? reasons
+        .map((reason) => reason.text.toLowerCase())
+        .join(", ")
+        .replace(/, ([^,]*)$/, " and $1")
+    : "still open";
+  return `${greeting} ${item?.title} is ${why}. Can you share an update or flag what is in the way?`;
 }

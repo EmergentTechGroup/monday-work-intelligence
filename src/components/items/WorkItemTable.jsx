@@ -1,8 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import { STATUS_CHIP, fmtDate, fmtDateTime, isOverdue } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export default function WorkItemTable({ items }) {
+export default function WorkItemTable({ items, onOpen }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -18,11 +17,15 @@ export default function WorkItemTable({ items }) {
         </thead>
         <tbody>
           {items.map((item) => (
-            <tr key={item.id} className="border-b border-border/60 last:border-0 hover:bg-secondary/40">
+            <tr
+              key={item.id}
+              onClick={() => onOpen(item)}
+              className="cursor-pointer border-b border-border/60 last:border-0 hover:bg-secondary/40"
+            >
               <td className="px-4 py-2.5">
-                <Link to="/items/$itemId" params={{ itemId: item.id }} className="font-medium hover:underline">
+                <button type="button" onClick={() => onOpen(item)} className="text-left font-medium hover:underline">
                   {item.title}
-                </Link>
+                </button>
                 {item.priority ? (
                   <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
                     {item.priority}

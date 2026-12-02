@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { STATUS_CHIP, fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -8,15 +7,15 @@ const REASON_TONE = {
   neutral: "border-border bg-muted text-muted-foreground",
 };
 
-export default function AttentionCard({ item, reasons }) {
+export default function AttentionCard({ item, reasons, onOpen }) {
   return (
-    <Link
-      to="/items/$itemId"
-      params={{ itemId: item.id }}
-      className="group flex flex-col rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40"
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      className="flex flex-col rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/40"
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold leading-snug group-hover:underline">{item.title}</p>
+      <div className="flex w-full items-start justify-between gap-2">
+        <p className="text-sm font-semibold leading-snug">{item.title}</p>
         <span
           className={cn(
             "shrink-0 rounded-full border px-2 py-0.5 text-xs",
@@ -27,7 +26,7 @@ export default function AttentionCard({ item, reasons }) {
         </span>
       </div>
 
-      <dl className="mt-2 space-y-1 text-xs">
+      <dl className="mt-2 w-full space-y-1 text-xs">
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">Board</dt>
           <dd className="truncate text-foreground">{item.board_name || "—"}</dd>
@@ -52,6 +51,6 @@ export default function AttentionCard({ item, reasons }) {
           </span>
         ))}
       </div>
-    </Link>
+    </button>
   );
 }

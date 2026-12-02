@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import FiltersBar from "@/components/items/FiltersBar";
 import WorkItemTable from "@/components/items/WorkItemTable";
+import ItemPanel from "@/components/items/ItemPanel";
 import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
 
@@ -30,6 +32,7 @@ function WorkItemsPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { boards, mode } = useSourceMode();
+  const [openItem, setOpenItem] = useState(null);
 
   const filters = {
     search: search.q || "",
@@ -110,9 +113,11 @@ function WorkItemsPage() {
             </p>
           </div>
         ) : (
-          <WorkItemTable items={items} />
+          <WorkItemTable items={items} onOpen={setOpenItem} />
         )}
       </div>
+
+      <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />
     </div>
   );
 }

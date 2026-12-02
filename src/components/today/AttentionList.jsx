@@ -3,7 +3,7 @@ import AttentionCard from "@/components/today/AttentionCard";
 
 const PREVIEW_COUNT = 8;
 
-export default function AttentionList({ rows }) {
+export default function AttentionList({ rows, onOpen }) {
   const [expanded, setExpanded] = useState(false);
 
   if (rows.length === 0) {
@@ -20,7 +20,7 @@ export default function AttentionList({ rows }) {
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((row) => (
-          <AttentionCard key={row.item.id} item={row.item} reasons={row.reasons} />
+          <AttentionCard key={row.item.id} item={row.item} reasons={row.reasons} onOpen={onOpen} />
         ))}
       </div>
       {rows.length > PREVIEW_COUNT ? (

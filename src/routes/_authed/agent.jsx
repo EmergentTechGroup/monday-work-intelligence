@@ -5,6 +5,9 @@ import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
 
 export const Route = createFileRoute("/_authed/agent")({
+  validateSearch: (search) => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Ask the work agent · Monday Work Intelligence" },
@@ -16,6 +19,7 @@ export const Route = createFileRoute("/_authed/agent")({
 
 function AgentPage() {
   const { mode } = useSourceMode();
+  const { q } = Route.useSearch();
   return (
     <div className="space-y-4">
       <PageHeader
@@ -23,7 +27,7 @@ function AgentPage() {
         subtitle="Read-only answers grounded in the work items you can read; it cannot change a board or an item."
         actions={<SourceBadge mode={mode} />}
       />
-      <AgentChat />
+      <AgentChat initialQuestion={q} />
     </div>
   );
 }

@@ -14,10 +14,10 @@ const SUGGESTIONS = [
   "Which items are due soon and who owns them?",
 ];
 
-export default function AgentChat() {
+export default function AgentChat({ initialQuestion = "" }) {
   const ask = useServerFn(askWorkAgent);
   const [messages, setMessages] = useState([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialQuestion);
   const [pending, setPending] = useState(false);
   const endRef = useRef(null);
 
