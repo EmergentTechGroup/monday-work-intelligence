@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import AttentionList from "@/components/today/AttentionList";
 import ThisWeekStrip from "@/components/today/ThisWeekStrip";
+import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
 import { getOutsideContext } from "@/lib/server-fns";
 import { openItems, rankAttention } from "@/lib/attention";
@@ -94,19 +95,25 @@ function TodayPage() {
     <div className="space-y-6">
       <PageHeader title="Today" subtitle={longDate(today)} />
 
-      <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-lg font-semibold tracking-tight">
-          {rows.length} of {open.length} items need attention this week
-        </p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          <span>
-            {lastSync ? `Last synced ${fmtRelative(lastSync.finished_at || lastSync.started_at)}` : "No sync has run yet"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <Link to="/operations" className="font-medium text-primary underline-offset-4 hover:underline">
-            Integrations &amp; operations
-          </Link>
-        </p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="rounded-lg border border-border bg-card p-4">
+          <p className="text-lg font-semibold tracking-tight">
+            {rows.length} of {open.length} items need attention this week
+          </p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span>
+              {lastSync
+                ? `Last synced ${fmtRelative(lastSync.finished_at || lastSync.started_at)}`
+                : "No sync has run yet"}
+            </span>
+            <span aria-hidden="true">·</span>
+            <Link to="/operations" className="font-medium text-primary underline-offset-4 hover:underline">
+              Integrations &amp; operations
+            </Link>
+          </p>
+        </div>
+
+        <WeeklyBriefing items={itemsQuery.data ?? []} />
       </div>
 
       {itemsQuery.isLoading ? (

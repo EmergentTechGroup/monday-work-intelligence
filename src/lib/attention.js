@@ -81,6 +81,20 @@ export function rankAttention(items = [], today = todayUtc()) {
     });
 }
 
+/**
+ * One line per owner who has at-risk items, built from the same rules (no model call):
+ * "Owner: Title (reason); Title (reason)".
+ */
+export function nudgeLinesByOwner(items = [], today = todayUtc()) {
+  const byOwner = new Map();
+  for (const row of rankAttention(items, today)) {
+    const owner = String(row.item.owner || "").trim() || "Unassigned";
+    const reason = row.reasons[0]?.text || "open";
+    byOwner.set(owner, [...(byOwner.get(owner) || []), `${row.item.title} (${reason})`]);
+  }
+  return [...byOwner.entries()].map(([owner, entries]) => `${owner}: ${entries.join("; ")}`);
+}
+
 /** The nudge text an owner receives, built from the same reasons. */
 export function nudgeMessage(item, reasons = []) {
   const owner = String(item?.owner || "").trim();
