@@ -5,7 +5,6 @@ import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
 import SourceBadge from "@/components/SourceBadge";
-import WeatherPanel from "@/components/WeatherPanel";
 import ConnectionHealth from "@/components/overview/ConnectionHealth";
 import StatusBars from "@/components/overview/StatusBars";
 import BoardTable from "@/components/overview/BoardTable";
@@ -142,10 +141,7 @@ function Overview() {
         </>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <WeatherPanel />
-        <ConnectionHealth lastSync={lastSync} />
-      </div>
+      <ConnectionHealth lastSync={lastSync} />
     </div>
   );
 }

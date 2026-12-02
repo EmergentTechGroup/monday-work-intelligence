@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import AttentionList from "@/components/today/AttentionList";
+import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import ItemPanel from "@/components/items/ItemPanel";
+import { getOutsideContext } from "@/lib/server-fns";
 import { openItems, rankAttention } from "@/lib/attention";
 import { fmtRelative, todayUtc } from "@/lib/format";
 
@@ -76,6 +79,14 @@ function TodayPage() {
     },
   });
 
+  const fetchOutside = useServerFn(getOutsideContext);
+  const { data: outside } = useQuery({
+    queryKey: ["outside-context"],
+    queryFn: () => fetchOutside(),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+
   const rows = rankAttention(itemsQuery.data ?? [], today);
   const open = openItems(itemsQuery.data ?? []);
 
@@ -108,6 +119,16 @@ function TodayPage() {
       ) : (
         <AttentionList rows={rows} onOpen={setOpenItem} />
       )}
+
+      <ThisWeekStrip
+        forecast={outside?.forecast ?? []}
+        holidays={outside?.holidays ?? []}
+        items={itemsQuery.data ?? []}
+      />
+
+      <p className="text-xs text-muted-foreground">
+        Outside data: Nager.Date holidays and Open-Meteo forecast. No keys used.
+      </p>
 
       <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />
     </div>

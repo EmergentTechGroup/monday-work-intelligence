@@ -3,6 +3,7 @@ import { Copy, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import ItemDelivery from "@/components/items/ItemDelivery";
+import ItemOutsideContext from "@/components/items/ItemOutsideContext";
 import { describeAttention, nudgeMessage } from "@/lib/attention";
 import { STATUS_CHIP, fmtDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -104,9 +105,7 @@ export default function ItemPanel({ item, onClose }) {
 
             <section className="mt-4 border-t border-border pt-4">
               <h3 className="text-sm font-semibold">Outside context</h3>
-              <div className="mt-2 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-                Nothing here yet.
-              </div>
+              <ItemOutsideContext item={item} />
             </section>
 
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">

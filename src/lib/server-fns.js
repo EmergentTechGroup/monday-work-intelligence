@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { hasMondayToken, readWeather, syncMondayBoards } from "@/lib/integrations.server";
+import { readOutsideContext } from "@/lib/outsideContext.server";
 import { runWorkAgent } from "@/lib/workAgent.server";
 import { buildConsolePayload, readWhatsAppConfig, signPayload } from "@/lib/whatsapp.server";
 
@@ -31,6 +32,14 @@ export const getIntegrationState = createServerFn({ method: "GET" })
 export const getWeather = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => readWeather({ asAdmin: context.getBase44().asServiceRole }));
+
+/**
+ * US holidays and a 7-day forecast for the configured location. No secrets, no credits.
+ * Never throws: a failure comes back as ok:false with a category, so pages keep working.
+ */
+export const getOutsideContext = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(() => readOutsideContext());
 
 /** Manual, read-only Monday.com sync. Writes a SyncRun record with counts and a sanitized error. */
 export const runMondaySync = createServerFn({ method: "POST" })
