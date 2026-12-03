@@ -98,10 +98,10 @@ function ownerRiskCounts(rows) {
 /** Five lines, under 700 characters, so it fits a WhatsApp text. */
 function buildBriefing({ records, rows }) {
   const openCount = records.filter((item) => item.status !== "Done").length;
-  const overdueCount = rows.filter((row) => row.reasons.some((reason) => reason.startsWith("Overdue"))).length;
   const top = rows.slice(0, 3);
 
-  const lines = [`${openCount} open, ${rows.length} need attention, ${overdueCount} overdue`];
+  // Leads with the exact headline the Today page renders, so both surfaces always agree.
+  const lines = [`${rows.length} of ${openCount} items need attention this week`];
   for (const row of top) {
     lines.push(`${row.item.title}, ${ownerLabel(row.item)}, ${row.reasons.join(", ").toLowerCase()}`);
   }
