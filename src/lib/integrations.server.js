@@ -103,6 +103,10 @@ const normalizeItem = (item, board) => ({
   data_source: "monday_live",
 });
 
+// Fields mirrored from Monday onto every item row. A change in any of them is written even
+// when the item's own updated_at did not move (a renamed board, a status edited in Monday).
+const MIRRORED_FIELDS = ["board_name", "title", "status", "priority", "owner", "group_name", "due_date"];
+
 const STATUS_MAP = {
   "in progress": "In progress",
   working: "In progress",
@@ -254,7 +258,10 @@ export async function syncMondayBoards({ asAdmin, triggeredBy }) {
     const normalized = { ...item, status: normalizeStatus(item.status) };
     const match = byExternalId.get(item.external_id);
     if (match) {
-      if (match.item_updated_at === item.item_updated_at) {
+      // A board rename or a field edited outside the item's own timestamp still has to land,
+      // so compare the mirrored fields as well as the source-side timestamp.
+      const changed = MIRRORED_FIELDS.filter((field) => String(match[field] ?? "") !== String(normalized[field] ?? ""));
+      if (!changed.length && match.item_updated_at === item.item_updated_at) {
         skipped += 1;
       } else {
         toUpdate.push({ id: match.id, ...normalized });
