@@ -125,8 +125,8 @@ export const diagramTracks = [
   },
   {
     title: "Agent",
-    nodes: ["Ask the agent or WhatsApp webhook", "askWorkAgent", "Model gateway", "Cited answer"],
-    note: "Retrieval uses the caller's read rule; on WhatsApp the service-role client reads the same bounded set because a phone has no app user.",
+    nodes: ["Ask the agent, or WhatsApp", "askWorkAgent / workAgent", "Model gateway", "Cited answer"],
+    note: "Retrieval uses the caller's read rule; the native WhatsApp channel links the chat to the signed-in account, while the optional Meta webhook reads the same bounded set with the service role because a phone has no app user.",
   },
 ];
 
@@ -160,11 +160,11 @@ export const apiCalls = [
     limit: "Same timeout and cache as the forecast",
   },
   {
-    call: "Meta WhatsApp Cloud API",
+    call: "Meta WhatsApp Cloud API (optional alternative)",
     endpoint: "https://graph.facebook.com/v21.0/{phone_number_id}/messages",
-    caller: "whatsappWebhook function",
+    caller: "whatsappWebhook function, only when a business brings its own number",
     credential: "WHATSAPP_ACCESS_TOKEN, server side",
-    limit: "One reply per inbound text; the result is stored on the row",
+    limit: "One reply per inbound text; the result is stored on the row. The native Base44 channel makes no call of ours",
   },
   {
     call: "Model gateway",
@@ -180,10 +180,10 @@ export const apiCallsNote =
 
 export const secretRows = [
   { name: "MONDAY_API_TOKEN", purpose: "Read-only monday.com sync.", read: "Sync server function only." },
-  { name: "WHATSAPP_VERIFY_TOKEN", purpose: "Matches hub.verify_token during Meta's one-time webhook check.", read: "whatsappWebhook function." },
-  { name: "WHATSAPP_APP_SECRET", purpose: "Key for the X-Hub-Signature-256 check. Unsigned calls are accepted while it is unset.", read: "whatsappWebhook function." },
-  { name: "WHATSAPP_ACCESS_TOKEN", purpose: "Bearer token for the outbound reply.", read: "whatsappWebhook function." },
-  { name: "WHATSAPP_PHONE_NUMBER_ID", purpose: "Phone number id used in the send URL.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_VERIFY_TOKEN", purpose: "Optional alternative path: matches hub.verify_token during Meta's one-time webhook check.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_APP_SECRET", purpose: "Optional alternative path: key for the X-Hub-Signature-256 check. Unsigned calls are accepted while it is unset.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_ACCESS_TOKEN", purpose: "Optional alternative path: bearer token for the outbound reply.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_PHONE_NUMBER_ID", purpose: "Optional alternative path: phone number id used in the send URL.", read: "whatsappWebhook function." },
   { name: "GITHUB_WEBHOOK_SECRET", purpose: "Compared with the X-Webhook-Secret header on deploy events.", read: "githubWebhook function." },
   { name: "sso_client_id, sso_client_secret, sso_discovery_url, sso_scope", purpose: "Auth0 OIDC sign-in, managed in Settings > Authentication.", read: "Platform sign-in only; never app code." },
 ];
@@ -193,19 +193,24 @@ export const secretsNote =
 
 export const knownLimits = [
   {
-    limit: "WhatsApp live delivery",
-    meaning: "A reply reaches a phone only with a Meta business account, an approved number and the outbound secrets.",
-    where: "Integrations & operations states replies are stored, not sent, and names any missing secret.",
+    limit: "WhatsApp is Base44's native agent channel",
+    meaning: "Base44 manages the number, so there is no Meta app, webhook URL or secret to configure. The person sends the first message with the activation code from Chat on WhatsApp, which links that chat to their signed-in account.",
+    where: "Ask the agent, Chat on WhatsApp; the readiness row states the same.",
   },
   {
-    limit: "WhatsApp reads with the service role",
-    meaning: "A phone webhook has no app user, so the read uses the service-role client over the same bounded record set the agent uses.",
+    limit: "Optional: the Meta Cloud API webhook",
+    meaning: "Bringing your own Meta number is optional and needs a business account, an approved number and the four WHATSAPP_* secrets.",
+    where: "Integrations & operations names any missing secret; this page documents the webhook flow.",
+  },
+  {
+    limit: "Optional webhook reads with the service role",
+    meaning: "On the optional webhook path a phone has no app user, so the read uses the service-role client over the same bounded record set the agent uses.",
     where: "The WhatsApp channel section on this page.",
   },
   {
-    limit: "Signature check skipped while WHATSAPP_APP_SECRET is unset",
-    meaning: "Unsigned calls are accepted until the secret exists, so the endpoint is open to anyone who knows its URL.",
-    where: "The WhatsApp card states it, and every stored row shows the outcome.",
+    limit: "Optional webhook accepts unsigned calls while WHATSAPP_APP_SECRET is unset",
+    meaning: "On that optional path, unsigned calls are accepted until the secret exists, so the endpoint is open to anyone who knows its URL.",
+    where: "The webhook card states it, and every stored row shows the outcome.",
   },
   {
     limit: "GitHub rulesets are reported, not enforced",
@@ -257,8 +262,8 @@ export const howToVerify = [
   },
   {
     requirement: "Agent on WhatsApp",
-    where: "Integrations & operations, WhatsApp message console",
-    expect: "A stored row with the masked sender, the answer and a truthful status.",
+    where: "Ask the agent, Chat on WhatsApp",
+    expect: "WhatsApp opens with the activation code; the first message links the chat to your signed-in account. The optional webhook path is exercised from the message console under Integrations & operations.",
   },
   {
     requirement: "Outside data",

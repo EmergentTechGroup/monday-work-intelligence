@@ -24,8 +24,10 @@ export default function WhatsAppCard({ state, isAdmin, messages = [], onRefresh 
         <div>
           <h2 className="text-sm font-semibold">WhatsApp channel</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Meta WhatsApp Cloud API webhook in front of the same read-only agent the chat uses. The public function
-            stores every inbound text with its reply and never stores the full sender number.
+            Base44's native agent channel is the way in: Base44 manages the number, and the first message from Chat on
+            WhatsApp links that chat to the signed-in account. This card is the optional Meta Cloud API path in front of
+            the same read-only agent; it stores every inbound text with its reply and never stores the full sender
+            number.
           </p>
         </div>
         <span
