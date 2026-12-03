@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import PageHeader from "@/components/PageHeader";
 import AgentChat from "@/components/agent/AgentChat";
+import WhatsAppConnectButton from "@/components/agent/WhatsAppConnectButton";
 import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
 
@@ -25,7 +26,12 @@ function AgentPage() {
       <PageHeader
         title="Ask the work agent"
         subtitle="Read-only answers grounded in the work items you can read; it cannot change a board or an item."
-        actions={<SourceBadge mode={mode} />}
+        actions={
+          <>
+            <SourceBadge mode={mode} />
+            <WhatsAppConnectButton />
+          </>
+        }
       />
       <AgentChat initialQuestion={q} />
     </div>

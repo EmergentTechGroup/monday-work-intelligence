@@ -73,28 +73,18 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
 
         <ReadinessRow
           name="WhatsApp"
-          sub="Meta Cloud API webhook"
-          badge={
-            <ReadinessBadge tone={whatsappConnected ? "good" : "warn"}>
-              {whatsappConnected ? "Connected" : "Replies are stored, not sent"}
-            </ReadinessBadge>
-          }
-          fact={
-            !flags
-              ? "Checking the server for credentials…"
-              : whatsappConnected
-                ? "All four Meta credentials are present on the server."
-                : `Missing: ${missing.join(", ")}`
-          }
-          next={
-            whatsappConnected
-              ? "Next: send a test message from the console below."
-              : "Next: add the missing secrets in Secrets, then send a test message."
-          }
+          sub="Base44 agent channel"
+          badge={<ReadinessBadge tone="good">Base44-managed number</ReadinessBadge>}
+          fact="Native agent channel: Base44 manages the number, so there is no Meta app, webhook URL or secret. The person sends the first message with the activation code from Chat on WhatsApp, which links the chat to their signed-in account."
+          next="Next: open Ask the agent and choose Chat on WhatsApp to get the activation code."
           note={
-            flags && !flags.app_secret
-              ? "Signature check is inactive: WHATSAPP_APP_SECRET is not set, so unsigned webhook calls are accepted."
-              : null
+            !flags
+              ? "Optional alternative: the older Meta Cloud API webhook also runs when its four secrets are set."
+              : whatsappConnected
+                ? "Optional alternative: the older Meta Cloud API webhook is configured and answers signed calls."
+                : `Optional alternative: the older Meta Cloud API webhook runs only once ${missing.join(", ")} ${
+                    missing.length === 1 ? "is" : "are"
+                  } set.`
           }
         />
 

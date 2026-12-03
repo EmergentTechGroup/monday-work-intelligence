@@ -287,17 +287,27 @@ function ArchitecturePage() {
           <Section
             id="whatsapp"
             title="WhatsApp channel"
-            hint="Meta WhatsApp Cloud API webhook → the same read-only agent → one stored row and an outbound reply."
+            hint="Base44's native agent channel is the way in: Base44 manages the number and the first message links the chat to the signed-in account. The Meta Cloud API webhook below is an optional alternative."
           >
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-card p-4">
-                <p className="text-sm text-muted-foreground">Webhook endpoint</p>
+                <h3 className="text-sm font-semibold">Base44 native agent channel</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{whatsappChannel.native.state}</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                  {whatsappChannel.native.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <p className="mt-2 text-sm text-muted-foreground">{whatsappChannel.native.note}</p>
+              </div>
+              <div className="rounded-lg border border-border bg-card p-4">
+                <h3 className="text-sm font-semibold">Optional alternative: Meta Cloud API webhook</h3>
                 <p className="mt-1 break-all font-mono text-sm">{whatsappChannel.webhookUrl}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{whatsappChannel.state}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{whatsappChannel.console}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-sm font-semibold">Event flow &amp; signature check</h3>
+                <h3 className="text-sm font-semibold">Webhook event flow &amp; signature check</h3>
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                   {whatsappChannel.flow.map((step) => (
                     <li key={step}>{step}</li>
@@ -305,7 +315,7 @@ function ArchitecturePage() {
                 </ol>
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="mb-2 text-sm font-semibold">Secrets</h3>
+                <h3 className="mb-2 text-sm font-semibold">Webhook secrets</h3>
                 <DataTable
                   columns={[
                     { key: "name", label: "Name" },
@@ -316,7 +326,7 @@ function ArchitecturePage() {
                 />
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="mb-2 text-sm font-semibold">Error handling</h3>
+                <h3 className="mb-2 text-sm font-semibold">Webhook error handling</h3>
                 <DataTable
                   columns={[
                     { key: "case", label: "Case" },
@@ -327,7 +337,7 @@ function ArchitecturePage() {
                 />
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-sm font-semibold">Connect a Meta app</h3>
+                <h3 className="text-sm font-semibold">Connect a Meta app (optional)</h3>
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                   {whatsappChannel.connect.map((step) => (
                     <li key={step}>{step}</li>

@@ -18,7 +18,7 @@ export const appSummary = {
     {
       step: "Ask the agent",
       detail:
-        "The same questions work in the app and on WhatsApp, answered from the records the caller may read and citing the items used.",
+        "The same questions work in the app and on WhatsApp, answered from the records the caller may read and citing the items used. WhatsApp is Base44's native agent channel: the person sends the first message with the activation code from Chat on WhatsApp, which links that chat to their signed-in account.",
     },
     {
       step: "Drafts to copy",

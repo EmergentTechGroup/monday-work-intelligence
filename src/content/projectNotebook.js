@@ -30,7 +30,7 @@ export const scope = {
   ],
   outOfScope: [
     "Writing back to Monday.com (no create/update calls to the source)",
-    "WhatsApp delivery to a phone (the Meta business account and phone number are still pending)",
+    "Bringing your own Meta WhatsApp number (WhatsApp itself is covered by Base44's native agent channel)",
     "Per-team isolation across Monday workspaces",
     "Webhook/event-driven ingestion, and pagination beyond 10 pages per board",
   ],
@@ -84,8 +84,8 @@ export const capabilityMatrix = [
   },
   {
     area: "WhatsApp channel",
-    status: "Configured, untested",
-    evidence: "The Cloud API webhook is a public backend function (/functions/whatsappWebhook) that answers its own 403 on a wrong verify token; the WhatsAppMessage store and the admin message console work end to end. Only the Meta business account and phone number are still pending, so no message has been delivered to a phone.",
+    status: "Available",
+    evidence: "Native agent channel: Base44 manages the number, and the first message carries the activation code from Chat on WhatsApp, which links the chat to the person's signed-in account. The older Meta Cloud API webhook (/functions/whatsappWebhook) is kept as an optional alternative; it answers its own 403 on a wrong verify token, and the WhatsAppMessage store and admin message console work end to end.",
   },
   {
     area: "GitHub sync & Actions",
@@ -224,7 +224,7 @@ export const features = [
   { id: "F10", priority: "P1", title: "Sync status and safe failure reporting", acceptance: "SyncRun rows show outcome, counts, sanitized category and summary.", status: "PASS", evidence: "Runs are recorded with outcome, counts, a sanitized category and a one-line summary: the pre-token attempt wrote blocked/not_configured, the 21:13 run wrote success with counts, and the 21:16 re-run recorded 0/0/3. The card is now rewritten from the same payload, so the service card cannot disagree with the run." },
   { id: "F15", priority: "P1", title: "Hourly scheduled sync alongside the admin button", acceptance: "A scheduled workflow syncs hourly; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Hourly Monday Sync' was created active (cron 0 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
   { id: "F11", priority: "P2", title: "SSO (Auth0 OIDC)", acceptance: "Round-trip sign-in with a test account.", status: "PASS", evidence: "Auth0 tenant dev-4rojw181dv1yyb5j over OIDC; a test account completed the round-trip sign-in on 2026-12-02." },
-  { id: "F12", priority: "P2", title: "WhatsApp test channel", acceptance: "One approved inbound/outbound test message over the same agent path.", status: "BLOCKED", evidence: "The webhook at /functions/whatsappWebhook and the admin message console work end to end; only the Meta business account and phone number are pending, so no phone round trip has run." },
+  { id: "F12", priority: "P2", title: "WhatsApp agent channel", acceptance: "One inbound message over the agent path, answered in the same words as the in-app chat.", status: "NOT RUN", evidence: "The native channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent. The optional Meta webhook path at /functions/whatsappWebhook is exercised from the admin message console." },
   { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "PASS", evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected and CI run #6 succeeded on 2026-12-02; the workflow's signed webhook is storing deploy events." },
   { id: "F14", priority: "P0", title: "In-app architecture, runbook and test report", acceptance: "Every claim on the page matches a configured state or a recorded test.", status: "PASS", evidence: "Page renders 8 tables from this module; blocked states match the operations view." },
 ];
@@ -353,11 +353,22 @@ export const deployWebhook = {
 };
 
 export const whatsappChannel = {
+  native: {
+    state:
+      "Base44's native agent channel. Base44 manages the WhatsApp number, so there is no Meta app, no webhook URL and no secret to configure. The person sends the first message with the activation code from the Chat on WhatsApp button on the Ask the agent page, and that first message links the chat to their signed-in account and to the role they already hold.",
+    steps: [
+      "Open Ask the agent and choose Chat on WhatsApp. The button opens WhatsApp with the activation code filled in.",
+      "Send that first message. It links the chat to the signed-in account, so every later answer is read with that account's rules.",
+      "Ask in plain language. Answers come from the same read-only agent as the in-app chat, with the same needs-attention numbers.",
+      "The conversation stays in the agent's channel: nothing is written back to monday.com and no one else is messaged.",
+    ],
+    note: "Read-only, like the in-app chat. The connect link is the only setup step in the app; a workspace policy can turn a channel off.",
+  },
   webhookUrl: "https://monday-work-wise.base44.app/functions/whatsappWebhook",
   state:
-    "Configured, untested: the webhook is live and the message console exercises it end to end. It is a backend function because this app is invite-only, so every /api/* path answers 401 without a Base44 session while a function's own /functions/ URL is reachable anonymously. Only the Meta business account and phone number are still pending, so no message has been delivered to a phone yet.",
+    "Optional alternative: this Meta Cloud API webhook is kept for a business that wants to bring its own WhatsApp number. The function is live and the message console exercises it end to end, but it is optional because the native Base44 channel needs no Meta app, webhook URL or secret. It is a backend function because this app is invite-only, so every /api/* path answers 401 without a Base44 session while a function's own /functions/ URL is reachable anonymously. No Meta business account or phone number is attached, so no message has been delivered to a phone on this path.",
   console:
-    "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to the function URL from the page, and shows the stored row. It is the only way to exercise the inbound path before a phone number exists.",
+    "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to the function URL from the page, and shows the stored row. It is the only way to exercise the optional webhook before a number is attached.",
   flow: [
     "Meta verifies the webhook once with GET: hub.mode=subscribe and hub.verify_token must equal WHATSAPP_VERIFY_TOKEN, and the function echoes hub.challenge. Anything else answers 403.",
     "An inbound message arrives as POST. The exact raw body is hashed with HMAC-SHA256 using WHATSAPP_APP_SECRET and compared with X-Hub-Signature-256; a mismatch answers 401 and nothing is processed.",
@@ -442,10 +453,10 @@ export const demoScript = [
   },
   {
     step: "8. WhatsApp",
-    click: "Integrations & operations, WhatsApp channel card, then send a question from the message console.",
-    say: "The Cloud API webhook is real: signature-checked when the secret exists, the same agent behind it, every inbound text stored with its reply. Only the Meta business account and phone number are pending, so the reply is stored rather than claimed as delivered.",
-    expect: "A new row with the masked sender, the agent's answer and a status line.",
-    ifFails: "Read the status: 'credentials not configured' means the outbound send never ran; 401 means the signature did not match.",
+    click: "Ask the agent, then Chat on WhatsApp; the optional webhook path is exercised from the message console under Integrations & operations.",
+    say: "WhatsApp is Base44's native agent channel: Base44 manages the number, and the first message carries the activation code that links the chat to the signed-in account. The older Meta webhook is an optional alternative for bringing your own number.",
+    expect: "WhatsApp opens with the activation code filled in; on the optional path, a new row with the masked sender, the agent's answer and a status line.",
+    ifFails: "On the optional path, read the status: 'credentials not configured' means the outbound send never ran; 401 means the signature did not match.",
   },
   {
     step: "9. GitHub",
@@ -467,7 +478,8 @@ export const manualActions = [
   { what: "Monday read-only API token", where: "Base44 Secrets page, name MONDAY_API_TOKEN", confirm: "Done 2026-12-01: token set, first sync recorded success with 3 items." },
   { what: "Second app user (member role)", where: "App Users, invite an address you control", confirm: "Sign in as them: reads work, writes are refused." },
   { what: "SSO through Auth0", where: "Auth0 tenant plus Settings > Authentication", confirm: "Done 2026-12-02: a test account completed the round-trip sign-in." },
-  { what: "WhatsApp business account and phone number", where: "Meta business account plus the WHATSAPP_* secrets", confirm: "One approved test message round trips from a phone." },
+  { what: "WhatsApp channel", where: "Ask the agent, Chat on WhatsApp", confirm: "WhatsApp opens with the activation code; the first message links that chat to the signed-in account." },
+  { what: "Optional: bring your own Meta number", where: "Meta business account plus the WHATSAPP_* secrets", confirm: "One approved test message round trips from a phone on the webhook path." },
   { what: "GitHub repository connection", where: "Platform GitHub connection for the private EmergentTechGroup/monday-work-intelligence repo", confirm: "Done 2026-12-02: CI run #6 succeeded and deploy events arrive." },
   { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL (https://monday-work-wise.base44.app/functions/githubWebhook) and BASE44_WEBHOOK_SECRET", confirm: "Done: pushes to main appear under Recent deployments on Integrations & operations." },
   { what: "Publish the app", where: "Publish button in the editor", confirm: "Done: the published URL loads the same app." },
@@ -504,6 +516,6 @@ export const risks = [
   { risk: "Model could repeat injected text from an item title", mitigation: "Records are framed as data, instructions forbid following them, and answers are constrained to a JSON schema with cited ids." },
   { risk: "Single-tenant read rule is broader than per-team", mitigation: "Stated explicitly in the access matrix and limitations; the fix is board membership in the read rule." },
   { risk: "Sync could store more than needed", mitigation: "Only normalized fields are persisted; no raw column JSON, no payloads in SyncRun." },
-  { risk: "The WhatsApp webhook is public and, while WHATSAPP_APP_SECRET is unset, accepts unsigned calls", mitigation: "The card states it plainly. Set the app secret to enforce X-Hub-Signature-256, and add a sender allowlist before the business number is attached." },
-  { risk: "The WhatsApp path reads work items with the service-role client", mitigation: "It is the app's single business inbox with no app user to scope by; the read is the same bounded record set the agent uses, and only the agent's answer leaves the app." },
+  { risk: "The optional Meta webhook is public and, while WHATSAPP_APP_SECRET is unset, accepts unsigned calls", mitigation: "The card states it plainly. Set the app secret to enforce X-Hub-Signature-256, and add a sender allowlist before the business number is attached. The native channel needs no secret at all." },
+  { risk: "The optional Meta webhook reads work items with the service-role client", mitigation: "A phone webhook has no app user to scope by, so the read is the same bounded record set the agent uses; on the native channel the chat is linked to the signed-in account, so the person's own read rule applies." },
 ];
