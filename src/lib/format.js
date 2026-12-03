@@ -49,18 +49,22 @@ export const todayUtc = () => new Date().toISOString().slice(0, 10);
 export const isOverdue = (item, today = todayUtc()) =>
   Boolean(item?.due_date) && item.due_date < today && item.status !== "Done";
 
+/** One status palette for the whole app: Done green, In progress amber, Not started grey, Stuck orange, Blocked red. */
 export const STATUS_DOT = {
-  "In progress": "bg-blue-500",
+  "In progress": "bg-amber-500",
   Blocked: "bg-red-500",
-  Stuck: "bg-amber-500",
+  Stuck: "bg-orange-500",
   Done: "bg-emerald-500",
   "Not started": "bg-slate-400",
 };
 
 export const STATUS_CHIP = {
-  "In progress": "bg-blue-50 text-blue-700 border-blue-200",
+  "In progress": "bg-amber-50 text-amber-800 border-amber-200",
   Blocked: "bg-red-50 text-red-700 border-red-200",
-  Stuck: "bg-amber-50 text-amber-800 border-amber-200",
+  Stuck: "bg-orange-50 text-orange-800 border-orange-200",
   Done: "bg-emerald-50 text-emerald-700 border-emerald-200",
   "Not started": "bg-slate-50 text-slate-700 border-slate-200",
 };
+
+/** Red chip used wherever an open item is past its due date. */
+export const OVERDUE_CHIP = "bg-red-50 text-red-700 border-red-200";

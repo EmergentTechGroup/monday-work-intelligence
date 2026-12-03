@@ -1,4 +1,4 @@
-import { STATUS_CHIP, fmtDate, fmtDateTime, isOverdue } from "@/lib/format";
+import { OVERDUE_CHIP, STATUS_CHIP, fmtDate, fmtDateTime, isOverdue } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function WorkItemTable({ items, onOpen }) {
@@ -34,9 +34,16 @@ export default function WorkItemTable({ items, onOpen }) {
               </td>
               <td className="px-4 py-2.5 text-muted-foreground">{item.board_name}</td>
               <td className="px-4 py-2.5">
-                <span className={cn("whitespace-nowrap rounded-full border px-2 py-0.5 text-sm", STATUS_CHIP[item.status] || "")}>
-                  {item.status}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={cn("whitespace-nowrap rounded-full border px-2 py-0.5 text-sm", STATUS_CHIP[item.status] || "")}>
+                    {item.status}
+                  </span>
+                  {isOverdue(item) ? (
+                    <span className={cn("whitespace-nowrap rounded-full border px-2 py-0.5 text-sm", OVERDUE_CHIP)}>
+                      Overdue
+                    </span>
+                  ) : null}
+                </div>
               </td>
               <td className="px-4 py-2.5">{item.owner || <span className="text-muted-foreground">Unassigned</span>}</td>
               <td className="whitespace-nowrap px-4 py-2.5">

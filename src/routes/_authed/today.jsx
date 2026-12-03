@@ -7,11 +7,13 @@ import PageHeader from "@/components/PageHeader";
 import ErrorState from "@/components/states/ErrorState";
 import SkeletonCards from "@/components/states/SkeletonCards";
 import AttentionList from "@/components/today/AttentionList";
+import OnTrackStrip from "@/components/today/OnTrackStrip";
 import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
 import { getOutsideContext } from "@/lib/server-fns";
 import { openItems, rankAttention } from "@/lib/attention";
+import { onTrackSummary } from "@/lib/onTrack";
 import { fmtDate, fmtRelative, todayUtc } from "@/lib/format";
 
 export const Route = createFileRoute("/_authed/today")({
@@ -55,10 +57,17 @@ function TodayPage() {
 
   const rows = rankAttention(itemsQuery.data ?? [], today);
   const open = openItems(itemsQuery.data ?? []);
+  const onTrack = onTrackSummary(itemsQuery.data ?? [], today);
 
   return (
     <div className="space-y-6">
       <PageHeader title="Today" subtitle={fmtDate(today)} />
+
+      {itemsQuery.isLoading ? (
+        <div className="h-[74px] animate-pulse rounded-lg border border-border bg-card" aria-hidden="true" />
+      ) : (
+        <OnTrackStrip summary={onTrack} onOpen={setOpenItem} />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="rounded-lg border border-border bg-card p-4">
