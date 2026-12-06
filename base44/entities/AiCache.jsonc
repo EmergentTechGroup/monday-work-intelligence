@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "name": "AiCache",
+  "description": "A stored AI or audio result, kept so an identical request within 24 hours costs no credits. Holds the answer only: no prompt, no credential and no personal data.",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Stable hash of the exact request, so only an identical request reuses the row"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "audio"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "description": "The model that produced it; automatic means the platform chose"
+    },
+    "answer": {
+      "type": "string",
+      "description": "The stored result, exactly as the integration returned it"
+    },
+    "expires_at": {
+      "type": "string",
+      "description": "ISO timestamp 24 hours after the row was written"
+    }
+  },
+  "required": [
+    "key",
+    "kind",
+    "answer"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -270,11 +270,55 @@ export async function runWorkAgent({ base44, question, privilegedRead = false })
 
   const prompt = buildPrompt({ question, selected, records, today, rows });
 
+  // An identical prompt reuses its stored answer for 24 hours, so a repeated question never
+  // spends a second credit. The model stays on the default (Automatic): no model is passed.
+  const AI_CACHE_MS = 24 * 60 * 60 * 1000;
+  const cacheKey = (() => {
+    let hash = 5381;
+    for (let i = 0; i < prompt.length; i += 1) hash = ((hash * 33) ^ prompt.charCodeAt(i)) >>> 0;
+    return `${hash.toString(16)}-${prompt.length}`;
+  })();
+
+  async function readCachedAnswer() {
+    try {
+      const page = await base44.asServiceRole.entities.AiCache.filter(
+        { key: cacheKey },
+        { limit: 1, sort: "-created_date" },
+      );
+      const row = (Array.isArray(page) ? page : page?.items || [])[0];
+      if (!row?.answer) return null;
+      const age = Date.now() - Date.parse(row.created_date);
+      return Number.isFinite(age) && age <= AI_CACHE_MS ? row.answer : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function writeCachedAnswer(answer) {
+    try {
+      await base44.asServiceRole.entities.AiCache.create({
+        key: cacheKey,
+        kind: "llm",
+        model: "automatic",
+        answer,
+        expires_at: new Date(Date.now() + AI_CACHE_MS).toISOString(),
+      });
+    } catch {
+      // A cache write must never turn a good answer into a failure.
+    }
+  }
+
   try {
-    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt,
-      response_json_schema: AGENT_SCHEMA,
-    });
+    const cached = await readCachedAnswer();
+    const result = cached
+      ? cached
+      : await base44.asServiceRole.integrations.Core.InvokeLLM({
+          prompt,
+          response_json_schema: AGENT_SCHEMA,
+        });
+    if (!cached) {
+      await writeCachedAnswer(typeof result === "string" ? result : JSON.stringify(result));
+    }
     const parsed = typeof result === "string" ? JSON.parse(result) : result;
     const citations = toCitations((parsed.cited_item_ids || []).map((id) => ({ id })));
 
