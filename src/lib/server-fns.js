@@ -143,3 +143,14 @@ export const refreshRiskSnapshots = createServerFn({ method: "POST" })
     const response = await context.getBase44().functions.invoke("buildRiskSnapshot", {});
     return response?.data ?? response;
   });
+
+/** Admin Regenerate: rewrites and re-voices today's brief instead of replaying the saved audio. */
+export const regenerateMorningBrief = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    if (context.user.role !== "admin") {
+      return { ok: false, error: "Only an admin can regenerate the morning brief." };
+    }
+    const response = await context.getBase44().functions.invoke("createMorningBrief", { force: true });
+    return response?.data ?? response;
+  });

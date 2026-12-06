@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "name": "MorningBrief",
+  "description": "One day's spoken morning brief: the executive summary text, the generated audio and the date it covers. The saved audio is replayed rather than regenerated.",
+  "properties": {
+    "date": {
+      "type": "string",
+      "description": "YYYY-MM-DD the brief covers, in America/New_York"
+    },
+    "text": {
+      "type": "string",
+      "description": "The 90 to 120 word spoken-style executive summary, also shown as the transcript"
+    },
+    "audio_url": {
+      "type": "string",
+      "description": "The stored audio file for the text; always replayed, never regenerated on read"
+    }
+  },
+  "required": [
+    "date",
+    "text",
+    "audio_url"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

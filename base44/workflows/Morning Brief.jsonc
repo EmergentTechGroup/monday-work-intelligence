@@ -1,0 +1,45 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "morning_brief",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "build_brief": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/morning-brief",
+            "method": "POST"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Write and voice the brief",
+            "description": "Summary plus audio"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Writes the spoken morning brief at 7:05 in America/New_York: a 90 to 120 word executive summary of today's portfolio, voiced with the storm voice and saved for replay.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "5 7 * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Morning Brief"
+}

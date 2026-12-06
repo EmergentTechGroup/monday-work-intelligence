@@ -7,6 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import ErrorState from "@/components/states/ErrorState";
 import SkeletonCards from "@/components/states/SkeletonCards";
 import AttentionList from "@/components/today/AttentionList";
+import MorningBriefPlayer from "@/components/today/MorningBriefPlayer";
 import OnTrackStrip from "@/components/today/OnTrackStrip";
 import RiskRadar from "@/components/today/RiskRadar";
 import AttentionSummary from "@/components/today/AttentionSummary";
@@ -80,6 +81,8 @@ function TodayPage() {
           </>
         }
       />
+
+      <MorningBriefPlayer />
 
       {itemsQuery.isLoading ? (
         <div className="h-[74px] animate-pulse rounded-lg border border-border bg-card" aria-hidden="true" />

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
+import { daysOverdue, todayInNewYork } from "../../shared/dates.ts";
 
 /**
  * Portfolio risk radar: one risk score per board, computed from the boards and items the
@@ -16,7 +17,6 @@ import { createClientFromRequest } from "npm:@base44/sdk";
 const MAX_BOARDS = 25;
 const MAX_ITEMS_PER_BOARD = 25;
 const CACHE_MS = 24 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const RISK_SCHEMA = {
   type: "object",
@@ -42,22 +42,13 @@ const RISK_SCHEMA = {
   required: ["risk_score", "top_risks", "recommended_action", "summary"],
 };
 
-const todayInNewYork = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-
 const hashPrompt = (text: string) => {
   let hash = 5381;
   for (let i = 0; i < text.length; i += 1) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
   return `${hash.toString(16)}-${text.length}`;
 };
 
-const daysOverdue = (dueDate: string, today: string) => {
-  if (!dueDate) return 0;
-  const diff = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / DAY_MS);
-  return diff > 0 ? diff : 0;
-};
-
-function buildPrompt({ boardName, items, today }: { boardName: string; items: any[]; today: string }) {
+function buildRiskPrompt({ boardName, items, today }: { boardName: string; items: any[]; today: string }) {
   const open = items.filter((item) => item.status !== "Done");
   const overdue = open.filter((item) => daysOverdue(item.due_date, today) > 0);
   const blocked = open.filter((item) => item.status === "Blocked");
@@ -172,7 +163,7 @@ export default async function (req: Request): Promise<Response> {
 
   for (const board of boards) {
     const boardItems = byBoard.get(String(board.external_id || "")) ?? byBoard.get(String(board.name || "")) ?? [];
-    const prompt = buildPrompt({
+    const prompt = buildRiskPrompt({
       boardName: String(board.name || "Untitled board"),
       items: boardItems.slice(0, MAX_ITEMS_PER_BOARD),
       today,
