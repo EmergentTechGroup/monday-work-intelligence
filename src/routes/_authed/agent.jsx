@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import PageHeader from "@/components/PageHeader";
 import AgentChat from "@/components/agent/AgentChat";
 import WhatsAppConnectButton from "@/components/agent/WhatsAppConnectButton";
+import WhatsAppQrCard from "@/components/agent/WhatsAppQrCard";
 import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
 
@@ -33,7 +34,14 @@ function AgentPage() {
           </>
         }
       />
-      <AgentChat initialQuestion={q} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_344px] lg:items-start">
+        <div className="min-w-0 lg:order-1">
+          <AgentChat initialQuestion={q} />
+        </div>
+        <div className="lg:order-2">
+          <WhatsAppQrCard />
+        </div>
+      </div>
     </div>
   );
 }
