@@ -7,6 +7,7 @@ import { runWorkAgent } from "@/lib/workAgent.server";
 import { sendMondayBriefing } from "@/lib/briefing.server";
 import { endVoiceCall, startVoiceCall } from "@/lib/voice.server";
 import { buildConsolePayload, readWhatsAppConfig, signPayload } from "@/lib/whatsapp.server";
+import { extractPlan } from "@/lib/planImport.server";
 
 const ADMIN_ONLY = "Only an admin can run a Monday.com sync.";
 
@@ -142,6 +143,53 @@ export const refreshRiskSnapshots = createServerFn({ method: "POST" })
     }
     const response = await context.getBase44().functions.invoke("buildRiskSnapshot", {});
     return response?.data ?? response;
+  });
+
+const PROPOSED_ROW = z.object({
+  name: z.string().trim().min(1).max(200),
+  due_date: z.string().trim().max(40).optional().default(""),
+  hours: z.number().nullable().optional(),
+  owner_role: z.string().trim().max(120).optional().default(""),
+  depends_on: z.string().trim().max(200).optional().default(""),
+});
+
+/** Reads an uploaded plan file into reviewable rows. Nothing is saved here. */
+export const extractPlanFile = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      file_uri: z.string().trim().min(1).max(600),
+      kind: z.enum(["document", "csv"]),
+    }),
+  )
+  .handler(({ data, context }) =>
+    extractPlan({ base44: context.getBase44(), fileUri: data.file_uri, kind: data.kind }),
+  );
+
+/** Saves the rows the person confirmed, tagged with the file they came from. */
+export const saveProposedItems = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      plan_file_name: z.string().trim().min(1).max(200),
+      source_kind: z.enum(["document", "csv"]),
+      client: z.string().trim().max(200).optional().default(""),
+      rows: z.array(PROPOSED_ROW).min(1).max(200),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const records = data.rows.map((row) => ({
+      plan_file_name: data.plan_file_name,
+      source_kind: data.source_kind,
+      client: data.client,
+      name: row.name,
+      due_date: row.due_date || "",
+      hours: typeof row.hours === "number" ? row.hours : null,
+      owner_role: row.owner_role || "",
+      depends_on: row.depends_on || "",
+    }));
+    const created = await context.getBase44().entities.ProposedItem.bulkCreate(records);
+    return { ok: true, created: created?.length ?? records.length };
   });
 
 /** Admin Regenerate: rewrites and re-voices today's brief instead of replaying the saved audio. */

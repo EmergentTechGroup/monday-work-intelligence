@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Outlet } from "@tanstack/react-router";
-import { Activity, BookOpen, LayoutDashboard, ListChecks, Menu, Sparkles, Sun, X } from "lucide-react";
+import { Activity, BookOpen, LayoutDashboard, ListChecks, Menu, Sparkles, Sun, Upload, X } from "lucide-react";
 import { useSourceMode } from "@/lib/useSourceMode";
 import SourceBadge from "@/components/SourceBadge";
 import UserMenu from "@/components/UserMenu";
@@ -8,6 +8,7 @@ import UserMenu from "@/components/UserMenu";
 const NAV = [
   { to: "/today", label: "Today", icon: Sun },
   { to: "/items", label: "Work items", icon: ListChecks },
+  { to: "/import-plan", label: "Import a plan", icon: Upload },
   { to: "/agent", label: "Ask the agent", icon: Sparkles },
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/operations", label: "Integrations & operations", icon: Activity },

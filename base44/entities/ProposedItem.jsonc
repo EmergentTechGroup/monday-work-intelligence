@@ -1,0 +1,98 @@
+{
+  "type": "object",
+  "name": "ProposedItem",
+  "description": "One row a person confirmed from an imported plan file, kept for review before anything is created elsewhere. Nothing here is written to monday.com.",
+  "properties": {
+    "plan_file_name": {
+      "type": "string",
+      "description": "The name of the file this row was read from"
+    },
+    "source_kind": {
+      "type": "string",
+      "enum": [
+        "document",
+        "csv"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "client": {
+      "type": "string",
+      "description": "Client named on the plan, when the file carries one"
+    },
+    "name": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, empty when the row has no date"
+    },
+    "hours": {
+      "type": "number"
+    },
+    "owner_role": {
+      "type": "string"
+    },
+    "depends_on": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "plan_file_name",
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
