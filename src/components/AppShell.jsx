@@ -51,7 +51,7 @@ function Brand() {
 }
 
 export default function AppShell() {
-  const { mode, mixed } = useSourceMode();
+  const { mode, mixed, isLoading: boardsLoading } = useSourceMode();
   const [open, setOpen] = useState(false);
 
   return (
@@ -86,7 +86,12 @@ export default function AppShell() {
           <button onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded p-1 hover:bg-secondary lg:hidden">
             <Menu className="h-5 w-5" />
           </button>
-          <SourceBadge mode={mode} detail={mixed ? "mixed sources" : undefined} className="hidden sm:inline-flex" />
+          <SourceBadge
+            mode={mode}
+            loading={boardsLoading}
+            detail={mixed ? "mixed sources" : undefined}
+            className="hidden sm:inline-flex"
+          />
           <div className="ml-auto">
             <UserMenu />
           </div>

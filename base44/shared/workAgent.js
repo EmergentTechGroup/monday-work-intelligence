@@ -114,6 +114,27 @@ function buildBriefing({ records, rows }) {
   return lines.join("\n").slice(0, 700);
 }
 
+/**
+ * The context sentence handed to the video avatar: the same headline and top five rows the Today
+ * page renders, written as facts the model answers from.
+ */
+export function buildAvatarContext(records) {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = rankAttention(records, today);
+  const openCount = records.filter((item) => item.status !== "Done").length;
+  const lines = [`Today's headline: ${rows.length} of ${openCount} items need attention this week.`];
+  if (!rows.length) {
+    lines.push("Nothing is overdue, blocked or stuck right now.");
+  }
+  rows.slice(0, 5).forEach((row, index) => {
+    const item = row.item;
+    lines.push(
+      `${index + 1}. ${item.title}, board ${item.board_name || "unknown"}, owner ${ownerLabel(item)}, due ${item.due_date || "none"}, ${row.reasons.join(", ").toLowerCase()}.`,
+    );
+  });
+  return lines.join(" ");
+}
+
 function buildPrompt({ question, selected, records, today, rows }) {
   const statusCounts = {};
   const boardCounts = {};

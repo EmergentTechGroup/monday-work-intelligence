@@ -8,6 +8,7 @@ import ErrorState from "@/components/states/ErrorState";
 import SkeletonCards from "@/components/states/SkeletonCards";
 import AttentionList from "@/components/today/AttentionList";
 import OnTrackStrip from "@/components/today/OnTrackStrip";
+import AttentionSummary from "@/components/today/AttentionSummary";
 import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
@@ -88,13 +89,21 @@ function TodayPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="rounded-lg border border-border bg-card p-4">
           {itemsQuery.isLoading ? (
-            <div className="h-7 w-72 max-w-full animate-pulse rounded bg-muted" aria-hidden="true" />
+            <div className="space-y-2" aria-hidden="true">
+              <div className="h-7 w-72 max-w-full animate-pulse rounded bg-muted" />
+              <div className="h-5 w-56 max-w-full animate-pulse rounded bg-muted" />
+            </div>
           ) : (
-            <p className="text-lg font-semibold tracking-tight">
-              {rows.length} of {open.length} items need attention this week
-            </p>
+            <>
+              <p className="text-lg font-semibold tracking-tight">
+                {rows.length} of {open.length} items need attention this week
+              </p>
+              <div className="mt-2">
+                <AttentionSummary rows={rows} />
+              </div>
+            </>
           )}
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span>Scheduled sync runs every 15 minutes</span>
             <span aria-hidden="true">·</span>
             <Link to="/operations" className="font-medium text-primary underline-offset-4 hover:underline">

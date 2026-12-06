@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_authed/items")({
 function WorkItemsPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { boards, mode } = useSourceMode();
+  const { boards, mode, isLoading: boardsLoading } = useSourceMode();
   const [openItem, setOpenItem] = useState(null);
 
   const filters = {
@@ -89,7 +89,7 @@ function WorkItemsPage() {
       <PageHeader
         title="Work items"
         subtitle="Search, filter and sort every work item you can read; the query runs on the server, so access rules apply first."
-        actions={<SourceBadge mode={mode} />}
+        actions={<SourceBadge mode={mode} loading={boardsLoading} />}
       />
 
       <FiltersBar filters={filters} setFilters={setFilters} boards={boards} owners={owners} resultCount={items.length} />

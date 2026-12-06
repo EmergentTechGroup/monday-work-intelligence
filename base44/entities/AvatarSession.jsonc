@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "name": "AvatarSession",
+  "description": "One video conversation a signed-in person started with the Tavus avatar. Holds the provider conversation id and timings only: no key, no transcript and no provider payload.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "App user who started the call; the per-minute limit and the end check read it"
+    },
+    "conversation_id": {
+      "type": "string",
+      "description": "Tavus conversation id"
+    },
+    "started_at": {
+      "type": "string",
+      "description": "ISO timestamp used for the one-per-minute limit"
+    },
+    "ended_at": {
+      "type": "string",
+      "description": "Set when the person ends the call"
+    }
+  },
+  "required": [
+    "user_id",
+    "conversation_id",
+    "started_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

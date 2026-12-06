@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authed/")({
 });
 
 function Overview() {
-  const { boards, mode, mixed } = useSourceMode();
+  const { boards, mode, mixed, isLoading: boardsLoading } = useSourceMode();
 
   const itemsQuery = useQuery({
     queryKey: ["work-items", "overview"],
@@ -61,7 +61,7 @@ function Overview() {
         subtitle="Monday Work Intelligence turns your monday.com boards into clear answers: see what is happening, ask about it, and act on what needs attention."
         actions={
           <>
-            <SourceBadge mode={mode} detail={mixed ? `${liveCount} live / ${total - liveCount} sample` : undefined} />
+            <SourceBadge mode={mode} loading={boardsLoading} detail={mixed ? "mixed sources" : undefined} />
             <p className="text-sm text-muted-foreground">
               {lastSync
                 ? `Last sync: ${lastSync.outcome} · ${fmtDateTime(lastSync.finished_at || lastSync.started_at)}`

@@ -1,24 +1,31 @@
-import { Database, Radio } from "lucide-react";
+import { Radio } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The single, unmissable data-provenance badge. Every data surface renders it.
- * "demo" = synthetic records seeded in this app; "live" = last successful Monday.com sync.
+ * The data-provenance badge. It only ever states live Monday.com data, and it renders a skeleton
+ * until the board rows have loaded, so no sample label flashes on a page while it reads.
  */
-export default function SourceBadge({ mode = "demo", className, detail }) {
-  const live = mode === "live";
+export default function SourceBadge({ mode = "live", loading = false, className, detail }) {
+  if (loading) {
+    return (
+      <span
+        className={cn("inline-block h-6 w-32 animate-pulse rounded-full bg-muted", className)}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  if (mode !== "live") return null;
+
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold",
-        live
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-amber-200 bg-amber-50 text-amber-800",
+        "inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-700",
         className,
       )}
     >
-      {live ? <Radio className="h-3.5 w-3.5" /> : <Database className="h-3.5 w-3.5" />}
-      {live ? "Live Monday.com data" : "Sample data"}
+      <Radio className="h-3.5 w-3.5" />
+      Live Monday.com data
       {detail ? <span className="font-normal text-current">· {detail}</span> : null}
     </span>
   );

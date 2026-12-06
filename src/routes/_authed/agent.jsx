@@ -4,6 +4,7 @@ import AgentChat from "@/components/agent/AgentChat";
 import WhatsAppConnectButton from "@/components/agent/WhatsAppConnectButton";
 import WhatsAppQrCard from "@/components/agent/WhatsAppQrCard";
 import VoiceAssistantButton from "@/components/voice/VoiceAssistantButton";
+import AvatarCallCard from "@/components/agent/AvatarCallCard";
 import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
 
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_authed/agent")({
 });
 
 function AgentPage() {
-  const { mode } = useSourceMode();
+  const { mode, isLoading: boardsLoading } = useSourceMode();
   const { q } = Route.useSearch();
   return (
     <div className="space-y-6">
@@ -30,7 +31,7 @@ function AgentPage() {
         subtitle="Read-only answers grounded in the work items you can read; it cannot change a board or an item."
         actions={
           <>
-            <SourceBadge mode={mode} />
+            <SourceBadge mode={mode} loading={boardsLoading} />
             <VoiceAssistantButton />
             <WhatsAppConnectButton />
           </>
@@ -44,6 +45,8 @@ function AgentPage() {
           <WhatsAppQrCard />
         </div>
       </div>
+
+      <AvatarCallCard />
     </div>
   );
 }

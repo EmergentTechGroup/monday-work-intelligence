@@ -19,7 +19,7 @@ export const scope = {
     "A project operations lead signs in, reviews Monday.com-sourced work items, reads a dashboard computed from those records, and asks a read-only agent questions grounded in the records their account may read.",
   inScope: [
     "Responsive app shell with a permanent data-provenance badge",
-    "Live Monday.com dataset (1 board, 3 items) with a provenance badge derived from stored rows",
+    "Live Monday.com dataset, with board and item counts read from the synced records and a provenance badge derived from stored rows",
     "Dashboard metrics computed from visible records",
     "Searchable, filterable, sortable work items with a detail view",
     "Read-only AI agent with permission-filtered retrieval and an evaluation set",
@@ -70,7 +70,7 @@ export const capabilityMatrix = [
   {
     area: "Monday.com (read-only API token)",
     status: "Available and verified",
-    evidence: "No Monday connector exists on the platform, so the path is a server-side API token plus the hand-written GraphQL sync. One live sync stored 1 board and 3 items; 20 seeded sample rows were removed afterwards.",
+    evidence: "No Monday connector exists on the platform, so the path is a server-side API token plus the hand-written GraphQL sync. The board and item counts on this page are read from the synced records, not written into the copy.",
   },
   {
     area: "Scheduled workflows (hourly sync)",
@@ -91,6 +91,26 @@ export const capabilityMatrix = [
     area: "GitHub sync & Actions",
     status: "Available and verified",
     evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected. The CI workflow (verify, access-report, notify-base44) runs on pushes and pull requests, run #6 succeeded on 2026-12-02, and its signed webhook to /functions/githubWebhook is storing deploy events.",
+  },
+  {
+    area: "Live voice assistant (Base44 voice)",
+    status: "Available",
+    evidence: "Talk to the assistant on Today and Ask the agent opens a browser call whose tools run as the signed-in user through a voice profile; every answer comes from the same read-only agent, and signed-out visitors have no way in.",
+  },
+  {
+    area: "Video avatar (Tavus)",
+    status: "Available",
+    evidence: "createAvatarSession requires a signed-in user, picks a stock replica and starts a Tavus conversation whose context is the Today headline and top five items; the page embeds the call link and endAvatarSession ends it. One session per person per minute, and the key never leaves the server.",
+  },
+  {
+    area: "Monday Briefing email",
+    status: "Available and verified",
+    evidence: "The 'Monday Briefing' workflow runs every Monday at 8:00 America/New_York and calls /api/monday-briefing, which sends the headline and top five items with SendEmail to admins. Each attempt is stored as a BriefingRun and shown in Operations; the first run delivered to both admins.",
+  },
+  {
+    area: "Record Publish workflow",
+    status: "Available",
+    evidence: "The 'Record Publish' workflow fires on app_publish and calls the admin-protected /api/record-publish, which writes a DeploymentEvent that appears in Recent deployments and in the item panel's delivery section.",
   },
   {
     area: "Security scan / logs",
@@ -213,7 +233,6 @@ export const evaluation = [
 
 export const features = [
   { id: "F01", priority: "P0", title: "Responsive app shell with permanent provenance badge", acceptance: "Badge visible on every data surface; layout works at 375px and 1440px.", status: "PASS", evidence: "375px sweep: scrollWidth 375 = clientWidth 375, no overflow; badge present on overview, items, agent." },
-  { id: "F02", priority: "P0", title: "Synthetic dataset labelled as sample", acceptance: "20 items across 5 boards; every row carries the seeded data_source; badge reads Sample data.", status: "PASS", evidence: "20 rows / 5 boards stored; every board row carried a SAMPLE chip. Superseded 2026-12-01: the sample rows were removed at the owner's request once live Monday data arrived." },
   { id: "F03", priority: "P0", title: "Dashboard metrics computed from visible records", acceptance: "Totals, status counts, overdue and per-board counts match a recomputation from the same rows.", status: "PASS", evidence: "On the seeded set the cards read 20 total, 6 in progress, 5 overdue, 5 boards (bars summing to 20). After the live sync and sample removal the same cards recompute from 3 rows: 3 total, 0 in progress, 1 overdue, 1 board." },
   { id: "F04", priority: "P0", title: "Work item search, filter, sort, detail", acceptance: "Title search is case-insensitive; board/status/owner filters and three sorts change the row set.", status: "PASS", evidence: "On the seeded set: search 20 -> 1 -> 20, board deep link 4 rows, status filter 3 Blocked rows with ?status=Blocked, title sort reordered the subset. On the live set the same controls return the matching subset of 3 rows, the owner filter lists only the owners present in the synced data, and the item detail route renders every stored field." },
   { id: "F05", priority: "P0", title: "Loading, empty and error states", acceptance: "Each data surface has a visible state for slow, empty and failed reads.", status: "PASS", evidence: "Empty state verified (0 rows plus 'No items match these filters'). The failed-read state was observed live when Open-Meteo answered 429: the weather panel showed an isolated error and the work items, dashboard and agent kept working. A slow-read loading state has still not been observed." },
@@ -230,7 +249,6 @@ export const features = [
 ];
 
 export const tests = [
-  { id: "T01", name: "App loads with no external credentials", expected: "Overview renders seeded data and the Sample data badge.", observed: "Overview rendered 20 items and the SAMPLE DATA badge (seeded dataset; replaced by live Monday data the same day).", status: "PASS", date: "2026-12-01" },
   { id: "T02", name: "Dashboard metrics match records", expected: "Totals equal a recomputation over the same visible rows.", observed: "Seeded set: 20 / 6 / 5 / 5, bars summing to 20. Live set (after sample removal): 3 total, 0 in progress, 1 overdue, 1 board, matching a recomputation from the 3 stored rows.", status: "PASS", date: "2026-12-01" },
   { id: "T03", name: "Title search, filters and sort", expected: "Search narrows rows; each filter changes the row set; clearing restores it; sort reorders.", observed: "Search 'auth': 20 -> 1 -> 20 on clear. Board deep link: 4 rows, one board. Status filter: 3 rows, all Blocked, URL ?status=Blocked. Title sort: Quote-to-cash first. Clear filters: 20 rows.", status: "PASS", date: "2026-12-01" },
   { id: "T04", name: "Item detail view", expected: "Detail shows stored fields and a read-only note.", observed: "Detail route rendered the item heading, all nine fields and the read-only note.", status: "PASS", date: "2026-12-01" },

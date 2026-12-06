@@ -274,9 +274,9 @@ export const howToVerify = [
     expect: "Five working days with holiday names and the forecast, plus a due-date warning where it applies.",
   },
   {
-    requirement: "Live or sample provenance",
+    requirement: "Live data provenance",
     where: "The badge in every page header",
-    expect: "Live monday.com data or Sample data, derived from stored rows.",
+    expect: "A skeleton while the boards load, then Live Monday.com data once a sync has stored boards.",
   },
   {
     requirement: "Sync and its history",

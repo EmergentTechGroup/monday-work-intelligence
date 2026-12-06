@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, CircleSlash } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import DataTable from "@/components/notebook/DataTable";
 import StatusPill from "@/components/notebook/StatusPill";
@@ -80,6 +82,19 @@ function Section({ id, title, children, hint }) {
 }
 
 function ArchitecturePage() {
+  // Counts are read from the synced records, never written into the copy.
+  const { data: counts } = useQuery({
+    queryKey: ["architecture-counts"],
+    queryFn: async () => {
+      const [boards, items] = await Promise.all([base44.entities.Board.count(), base44.entities.WorkItem.count()]);
+      return { boards, items };
+    },
+  });
+
+  const liveDataset = counts
+    ? `Live Monday.com dataset: ${counts.boards} ${counts.boards === 1 ? "board" : "boards"} and ${counts.items} ${counts.items === 1 ? "item" : "items"} read from the synced records, with a provenance badge derived from stored rows`
+    : "Live Monday.com dataset: reading the board and item counts from the synced records";
+
   const passed = tests.filter((t) => t.status === "PASS").length;
   const blocked = tests.filter((t) => t.status === "BLOCKED").length;
   const notRun = tests.filter((t) => t.status === "NOT RUN").length;
@@ -141,7 +156,7 @@ function ArchitecturePage() {
                 <h3 className="text-sm font-semibold">In scope</h3>
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                   {scope.inScope.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}>{item.startsWith("Live Monday.com dataset") ? liveDataset : item}</li>
                   ))}
                 </ul>
               </div>

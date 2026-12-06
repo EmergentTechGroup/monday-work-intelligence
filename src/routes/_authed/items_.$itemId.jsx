@@ -55,7 +55,7 @@ function WorkItemDetail() {
     ["Due date", fmtDate(item.due_date)],
     ["Last updated (source)", fmtDateTime(item.item_updated_at)],
     ["External item id", item.external_id],
-    ["Data source", item.data_source === "monday_live" ? "Monday.com (live sync)" : "Synthetic sample data"],
+    ["Data source", item.data_source === "monday_live" ? "Monday.com (live sync)" : "Stored record, no live sync"],
   ];
 
   return (
@@ -79,7 +79,7 @@ function WorkItemDetail() {
                 overdue
               </span>
             ) : null}
-            <SourceBadge mode={item.data_source === "monday_live" ? "live" : "demo"} />
+            <SourceBadge mode={item.data_source === "monday_live" ? "live" : "none"} />
           </div>
         </div>
 
