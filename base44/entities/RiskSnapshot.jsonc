@@ -1,0 +1,70 @@
+{
+  "type": "object",
+  "name": "RiskSnapshot",
+  "description": "One board's risk read for one day: the score, the top risks behind it, the recommended action and a one-line summary. Built daily at 7:00 AM and on demand by an admin.",
+  "properties": {
+    "snapshot_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD, in America/New_York"
+    },
+    "board_name": {
+      "type": "string",
+      "description": "The board this snapshot scores"
+    },
+    "risk_score": {
+      "type": "number",
+      "description": "0 to 100: under 40 low, 40 to 70 elevated, above 70 high"
+    },
+    "top_risks": {
+      "type": "array",
+      "description": "Up to three short risks behind the score",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recommended_action": {
+      "type": "string",
+      "description": "One concrete next step for the board's owner"
+    },
+    "summary": {
+      "type": "string",
+      "description": "One sentence on why the score is what it is"
+    }
+  },
+  "required": [
+    "snapshot_date",
+    "board_name",
+    "risk_score"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

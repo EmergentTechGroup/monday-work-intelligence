@@ -8,6 +8,7 @@ import ErrorState from "@/components/states/ErrorState";
 import SkeletonCards from "@/components/states/SkeletonCards";
 import AttentionList from "@/components/today/AttentionList";
 import OnTrackStrip from "@/components/today/OnTrackStrip";
+import RiskRadar from "@/components/today/RiskRadar";
 import AttentionSummary from "@/components/today/AttentionSummary";
 import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import WeeklyBriefing from "@/components/today/WeeklyBriefing";
@@ -126,6 +127,8 @@ function TodayPage() {
       ) : (
         <AttentionList rows={rows} onOpen={setOpenItem} />
       )}
+
+      <RiskRadar />
 
       <ThisWeekStrip
         forecast={outside?.forecast ?? []}

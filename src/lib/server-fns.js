@@ -132,3 +132,14 @@ export const sendBriefingNow = createServerFn({ method: "POST" })
       triggeredBy: `manual:${context.user.email || "admin"}`,
     });
   });
+
+/** Admin Refresh now: the same per-board scoring the daily workflow runs. */
+export const refreshRiskSnapshots = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    if (context.user.role !== "admin") {
+      return { ok: false, error: "Only an admin can rebuild the risk radar." };
+    }
+    const response = await context.getBase44().functions.invoke("buildRiskSnapshot", {});
+    return response?.data ?? response;
+  });
