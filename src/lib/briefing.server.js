@@ -67,45 +67,69 @@ function buildBody({ headline, top }) {
  * Emails the briefing to every admin and records the attempt. Shared by the Monday Briefing
  * workflow (through the route) and the admin Send now button, so both send the same thing.
  */
+/** Domains reserved for documentation and testing: never a real inbox. */
+const SKIPPED_DOMAINS = ["test.com", "example.com"];
+const domainOf = (email) => String(email || "").split("@")[1]?.trim().toLowerCase() || "";
+
 export async function sendMondayBriefing({ base44, triggeredBy = "scheduled" }) {
   const asAdmin = base44.asServiceRole;
   const items = asList(await asAdmin.entities.WorkItem.list({ limit: 500, sort: "due_date" }));
   const { headline, top } = readBriefing(items);
   const { text, html } = buildBody({ headline, top });
+  const subject = `Monday briefing: ${headline}`;
 
   const admins = asList(await asAdmin.entities.User.list()).filter(
     (user) => user.role === "admin" && String(user.email || "").includes("@"),
   );
 
-  let sent = 0;
-  let failed = 0;
+  // One row per admin: a send counts only when SendEmail confirms success === true.
+  const results = [];
   for (const admin of admins) {
+    const email = String(admin.email || "");
+    const domain = domainOf(email);
+    if (SKIPPED_DOMAINS.includes(domain)) {
+      results.push({ email, status: "skipped", error: `${domain} is a reserved test domain` });
+      continue;
+    }
     try {
       const result = await asAdmin.integrations.Core.SendEmail({
-        to: admin.email,
-        subject: `Monday briefing: ${headline}`,
+        to: email,
+        subject,
         html,
         text,
         category: "transactional",
       });
-      if (result?.success === false) failed += 1;
-      else sent += 1;
-    } catch {
-      failed += 1;
+      if (result?.success === true) {
+        results.push({ email, status: "sent", error: "" });
+      } else {
+        results.push({
+          email,
+          status: "failed",
+          error: result?.message || result?.reason || "SendEmail did not confirm success.",
+        });
+      }
+    } catch (error) {
+      results.push({ email, status: "failed", error: error?.message || "The send did not complete." });
     }
   }
 
+  const sent = results.filter((row) => row.status === "sent").length;
+  const failed = results.filter((row) => row.status === "failed").length;
+  const skipped = results.filter((row) => row.status === "skipped").length;
+
+  // Failed when nothing was confirmed sent; partial when any non-skipped recipient failed.
   const outcome = sent === 0 ? "failed" : failed > 0 ? "partial" : "success";
   const detail =
     admins.length === 0
       ? "No admin user has an email address."
-      : failed > 0
-        ? `${failed} of ${admins.length} sends did not complete.`
-        : `Sent to ${sent} ${sent === 1 ? "admin" : "admins"}.`;
+      : `${sent} sent, ${failed} failed, ${skipped} skipped.`;
 
   await asAdmin.entities.BriefingRun.create({
     sent_at: new Date().toISOString(),
     headline,
+    subject,
+    body: text,
+    results,
     recipients: sent,
     outcome,
     detail,

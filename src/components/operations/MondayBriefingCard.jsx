@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Mail } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { sendBriefingNow } from "@/lib/server-fns";
@@ -11,6 +11,7 @@ export default function MondayBriefingCard({ isAdmin }) {
   const queryClient = useQueryClient();
   const send = useServerFn(sendBriefingNow);
   const [pending, setPending] = useState(false);
+  const [showEmail, setShowEmail] = useState(false);
 
   const { data: last, isLoading } = useQuery({
     queryKey: ["briefing-runs", "latest"],
@@ -33,6 +34,8 @@ export default function MondayBriefingCard({ isAdmin }) {
       setPending(false);
     }
   };
+
+  const results = Array.isArray(last?.results) ? last.results : [];
 
   return (
     <section className="rounded-lg border border-border bg-card p-4">
@@ -62,6 +65,59 @@ export default function MondayBriefingCard({ isAdmin }) {
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />} Send now
         </button>
       </div>
+
+      {results.length ? (
+        <div className="mt-3 rounded-md border border-border bg-secondary/50 px-3 py-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Last run, per recipient
+          </p>
+          <ul className="mt-1">
+            {results.map((row, index) => (
+              <li
+                key={`${row.email}-${index}`}
+                className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-border py-1.5 text-sm last:border-b-0"
+              >
+                <span className="break-all font-medium text-foreground">{row.email}</span>
+                <span
+                  className={`rounded-full border px-1.5 py-0.5 text-xs font-medium ${
+                    row.status === "sent"
+                      ? "border-green-200 bg-green-50 text-green-800"
+                      : row.status === "failed"
+                        ? "border-red-200 bg-red-50 text-red-800"
+                        : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {row.status}
+                </span>
+                {row.error ? <span className="text-xs text-muted-foreground">{row.error}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {last?.subject || last?.body ? (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setShowEmail((open) => !open)}
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            aria-expanded={showEmail}
+          >
+            {showEmail ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {showEmail ? "Hide email" : "View email"}
+          </button>
+          {showEmail ? (
+            <div className="mt-2 rounded-md border border-border bg-secondary/50 p-3">
+              <p className="text-sm font-medium">{last.subject || "No subject recorded"}</p>
+              <pre className="mt-2 whitespace-pre-wrap break-words font-body text-sm leading-relaxed text-muted-foreground">
+                {last.body || "The body was not recorded for this run."}
+              </pre>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {!isAdmin ? (
         <p className="mt-2 rounded-md bg-secondary px-3 py-2 text-sm text-muted-foreground">
           Your role is not admin, so the send control is disabled here and the server also refuses the call.

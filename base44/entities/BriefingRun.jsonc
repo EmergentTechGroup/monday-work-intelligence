@@ -1,7 +1,7 @@
 {
   "type": "object",
   "name": "BriefingRun",
-  "description": "One Monday briefing send: the headline it carried, how many admins it reached and its outcome. Holds no recipient address and no message body.",
+  "description": "One Monday briefing send: the headline it carried, one result per recipient, and the exact subject and body that went out.",
   "properties": {
     "sent_at": {
       "type": "string",
@@ -11,9 +11,46 @@
       "type": "string",
       "description": "The same headline the Today page renders"
     },
+    "subject": {
+      "type": "string",
+      "description": "The exact subject line the email was sent with"
+    },
+    "body": {
+      "type": "string",
+      "description": "The full plain-text body that was sent"
+    },
+    "results": {
+      "type": "array",
+      "description": "One row per admin considered, with the confirmed outcome and the provider's message when it did not succeed",
+      "items": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "failed",
+              "skipped"
+            ],
+            "enumColors": [
+              "green",
+              "red",
+              "gray"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "description": "Why it failed or was skipped; empty when sent"
+          }
+        }
+      }
+    },
     "recipients": {
       "type": "number",
-      "description": "How many admins the email reached"
+      "description": "How many recipients were confirmed sent"
     },
     "outcome": {
       "type": "string",
@@ -30,7 +67,7 @@
     },
     "detail": {
       "type": "string",
-      "description": "Short summary with counts only, never an email address"
+      "description": "Short summary with counts only"
     },
     "triggered_by": {
       "type": "string",
