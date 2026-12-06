@@ -2,6 +2,7 @@ import StateChip from "@/components/operations/StateChip";
 import ReadinessRow from "./ReadinessRow";
 import ReadinessBadge from "./ReadinessBadge";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
+import { forecastSourceLabel } from "@/lib/outside";
 
 /** Names only. The readiness panel never receives or renders a secret value. */
 const WHATSAPP_SECRETS = [
@@ -25,7 +26,12 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
 
   const latestDeploy = deploys[0];
   const outsideOk = outside?.ok === true;
-  const forecastSource = outside?.forecast_source === "nws" ? "National Weather Service" : "Open-Meteo";
+  const forecastSource = forecastSourceLabel(outside?.forecast_source);
+  const forecastFetchedAt = fmtDateTime(outside?.forecast_fetched_at || outside?.fetched_at);
+  // A provider that failed is named even when the other one supplied the forecast.
+  const forecastFailures = Object.entries(outside?.source_failures || {})
+    .map(([source, category]) => `${forecastSourceLabel(source) || source} returned ${category}`)
+    .join("; ");
 
   const mondayCounts = latestRun
     ? ` · ${latestRun.inserted ?? 0} inserted, ${latestRun.updated ?? 0} updated`
@@ -106,7 +112,7 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
 
         <ReadinessRow
           name="Outside data"
-          sub={`Nager.Date and ${forecastSource}`}
+          sub={`Nager.Date and ${forecastSource || "the forecast"}`}
           badge={
             <ReadinessBadge tone={!outside ? "neutral" : outsideOk ? "good" : "warn"}>
               {!outside ? "Checking" : outsideOk ? "Loaded" : "Degraded"}
@@ -116,8 +122,10 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
             !outside
               ? "Reading the calendar and forecast…"
               : outsideOk
-                ? `${outside.holidays?.length ?? 0} holidays and a 7-day forecast · ${fmtDateTime(outside.fetched_at)}`
-                : `Last call returned ${outside.error_category} · ${fmtDateTime(outside.fetched_at)}${
+                ? `${outside.holidays?.length ?? 0} holidays and a 7-day forecast from ${
+                    forecastSource || "the forecast"
+                  } · fetched ${forecastFetchedAt}`
+                : `Last call returned ${outside.error_category} · fetched ${fmtDateTime(outside.fetched_at)}${
                     outside.holidays?.length ? ` · ${outside.holidays.length} holidays still available` : ""
                   }`
           }
@@ -126,6 +134,7 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
               ? "Next: nothing to do; Today and the item panel read this payload."
               : "Next: it retries on the next page load, and the rest of the app keeps working."
           }
+          note={forecastFailures || undefined}
         />
       </div>
     </section>

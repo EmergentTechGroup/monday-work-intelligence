@@ -6,6 +6,8 @@ const empty = (error_category, detail) => ({
   error_detail: detail,
   location: OUTSIDE_LOCATION.label,
   forecast_source: null,
+  forecast_fetched_at: null,
+  source_failures: {},
   holidays: [],
   forecast: [],
   fetched_at: new Date().toISOString(),

@@ -33,6 +33,10 @@ export const findHoliday = (date, holidays = []) => holidays.find((holiday) => h
 
 export const forecastFor = (date, forecast = []) => forecast.find((day) => day.date === date) || null;
 
+/** The provider name for the forecast_source the outsideContext function returns. */
+export const forecastSourceLabel = (source) =>
+  source === "open_meteo" ? "Open-Meteo" : source === "nws" ? "National Weather Service" : null;
+
 export const matchesOutdoorKeyword = (item) => {
   const text = `${item?.title || ""} ${item?.board_name || ""}`.toLowerCase();
   return OUTDOOR_KEYWORDS.some((keyword) => text.includes(keyword));

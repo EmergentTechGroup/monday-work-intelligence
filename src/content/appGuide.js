@@ -105,7 +105,7 @@ export const diagramTracks = [
   },
   {
     title: "Work data",
-    nodes: ["monday.com GraphQL", "Sync: admin button or hourly workflow", "Board + WorkItem", "Today, Work items, Overview"],
+    nodes: ["monday.com GraphQL", "Sync: scheduled every 15 minutes, or the admin button", "Board + WorkItem", "Today, Work items, Overview"],
     note: "The app only reads. Upsert on the external item id, changed fields rewritten each run, one SyncRun recorded per attempt.",
   },
   {
@@ -134,7 +134,7 @@ export const apiCalls = [
   {
     call: "monday.com GraphQL",
     endpoint: "https://api.monday.com/v2",
-    caller: "Sync server function and the hourly workflow",
+    caller: "Sync server function and the 15-minute workflow",
     credential: "MONDAY_API_TOKEN, server side; the app only reads",
     limit: "12 second timeout; rate limits are reported, never retried in a loop",
   },

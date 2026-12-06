@@ -1,12 +1,16 @@
+import { createClientFromRequest } from "npm:@base44/sdk";
+
 /**
  * Outside context: US public holidays (Nager.Date) and a 7-day forecast.
  *
  * A backend function on purpose: this runtime's egress reaches both providers, while the app's
- * Cloudflare Worker is refused by Open-Meteo. The forecast reads Open-Meteo first and falls back to
- * the National Weather Service when Open-Meteo is rate-limited, which is common on shared egress
- * IPs ("Daily API request limit exceeded"). Destinations are fixed constants, so this public
- * endpoint is a read-only reader, never a proxy: no caller-supplied URL, no secrets, no credits.
- * Never throws: a failure answers ok:false with a category, so the pages keep working.
+ * Cloudflare Worker is refused by Open-Meteo. The forecast reads Open-Meteo first with an 8 second
+ * timeout, then falls back to the National Weather Service, which is common on shared egress IPs
+ * ("Daily API request limit exceeded"). The result is cached for 30 minutes and every answer states
+ * which provider supplied it and which provider failed. Destinations are fixed constants, so this
+ * is a read-only reader, never a proxy: no caller-supplied URL, no secrets, no credits.
+ * Signed-in callers only: anything else gets 401. Never throws: a failure answers ok:false with a
+ * category, so the pages keep working.
  */
 const TIMEOUT_MS = 8000;
 const HOLIDAY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -14,7 +18,7 @@ const FORECAST_TTL_MS = 30 * 60 * 1000;
 
 const LOCATION = { label: "New York", latitude: 40.71, longitude: -74.01, timezone: "America/New_York" };
 const COUNTRY = "US";
-const USER_AGENT = "MondayWorkIntelligence/1.0 (+https://monday-work-wise.base44.app)";
+const USER_AGENT = "MondayWorkIntelligence/1.0";
 
 type Holiday = { date: string; name: string };
 type Day = {
@@ -26,12 +30,17 @@ type Day = {
 };
 type Detail = { host: string; status: number | null; reason: string };
 
+/** A source that failed, keyed by provider, so a fallback still reports what went wrong. */
+type SourceFailures = Record<string, string>;
+type Forecast = { days: Day[]; source: "open_meteo" | "nws"; fetched_at: string; failures: SourceFailures };
+
 let holidayCache: { at: number; data: Holiday[] } | null = null;
-let forecastCache: { at: number; data: { days: Day[]; source: string } } | null = null;
+let forecastCache: { at: number; data: Forecast } | null = null;
 
 class OutsideError extends Error {
   category: string;
   detail: Detail;
+  failures: SourceFailures = {};
 
   constructor(category: string, detail: Detail) {
     super(detail.reason);
@@ -202,37 +211,65 @@ async function readNwsForecast(): Promise<Day[]> {
   return [...days.values()].slice(0, 7);
 }
 
-async function readForecast(): Promise<{ days: Day[]; source: string }> {
+/** Open-Meteo first, National Weather Service only when it fails. The cache keeps the provider and failures. */
+async function readForecast(): Promise<Forecast> {
   if (forecastCache && Date.now() - forecastCache.at < FORECAST_TTL_MS) return forecastCache.data;
 
-  let data: { days: Day[]; source: string };
+  const failures: SourceFailures = {};
   try {
-    data = { days: await readOpenMeteo(), source: "open-meteo" };
+    const data: Forecast = {
+      days: await readOpenMeteo(),
+      source: "open_meteo",
+      fetched_at: new Date().toISOString(),
+      failures,
+    };
+    forecastCache = { at: Date.now(), data };
+    return data;
   } catch (primary) {
     const first = primary as OutsideError;
+    failures.open_meteo = first.category || "malformed_response";
     try {
-      data = { days: await readNwsForecast(), source: "nws" };
+      const data: Forecast = {
+        days: await readNwsForecast(),
+        source: "nws",
+        fetched_at: new Date().toISOString(),
+        failures,
+      };
+      forecastCache = { at: Date.now(), data };
+      return data;
     } catch (fallback) {
-      throw new OutsideError(first.category || "malformed_response", {
+      const second = fallback as OutsideError;
+      failures.nws = second?.category || "malformed_response";
+      const error = new OutsideError(first.category || "malformed_response", {
         host: first.detail?.host || "api.open-meteo.com",
         status: first.detail?.status ?? null,
-        reason: `${first.detail?.reason || "failed"} | fallback: ${(fallback as OutsideError)?.detail?.reason || "failed"}`.slice(0, 200),
+        reason: `${first.detail?.reason || "failed"} | fallback: ${second?.detail?.reason || "failed"}`.slice(0, 200),
       });
+      error.failures = failures;
+      throw error;
     }
   }
-
-  forecastCache = { at: Date.now(), data };
-  return data;
 }
 
 async function collect() {
   const [holidays, forecast] = await Promise.allSettled([readHolidays(), readForecast()]);
   const holidayData = holidays.status === "fulfilled" ? holidays.value : [];
-  const forecastData = forecast.status === "fulfilled" ? forecast.value.days : [];
-  const forecastSource = forecast.status === "fulfilled" ? forecast.value.source : null;
+  const forecastOk = forecast.status === "fulfilled";
+  // A failed provider is reported even when the fallback supplied the forecast.
+  const sourceFailures = forecastOk ? forecast.value.failures : (forecast.reason as OutsideError)?.failures || {};
   const failure = [holidays, forecast].find((result) => result.status === "rejected") as
     | PromiseRejectedResult
     | undefined;
+
+  const shared = {
+    location: LOCATION.label,
+    forecast_source: forecastOk ? forecast.value.source : null,
+    forecast_fetched_at: forecastOk ? forecast.value.fetched_at : null,
+    source_failures: sourceFailures,
+    holidays: holidayData,
+    forecast: forecastOk ? forecast.value.days : [],
+    fetched_at: new Date().toISOString(),
+  };
 
   if (failure) {
     const error = failure.reason as OutsideError;
@@ -240,29 +277,24 @@ async function collect() {
       ok: false,
       error_category: error?.category || "malformed_response",
       error_detail: error?.detail || { host: "unknown", status: null, reason: "unexpected failure" },
-      location: LOCATION.label,
-      forecast_source: forecastSource,
-      holidays: holidayData,
-      forecast: forecastData,
-      fetched_at: new Date().toISOString(),
+      ...shared,
     };
   }
 
-  return {
-    ok: true,
-    error_category: "none",
-    error_detail: null,
-    location: LOCATION.label,
-    forecast_source: forecastSource,
-    holidays: holidayData,
-    forecast: forecastData,
-    fetched_at: new Date().toISOString(),
-  };
+  return { ok: true, error_category: "none", error_detail: null, ...shared };
 }
 
 export default async function (req: Request): Promise<Response> {
   if (req.method !== "GET" && req.method !== "POST") {
     return Response.json({ ok: false, error: "Use GET." }, { status: 405 });
+  }
+
+  // The app's own signed-in pages are the only callers; anything else gets 401.
+  const base44 = createClientFromRequest(req);
+  try {
+    await base44.auth.me();
+  } catch {
+    return Response.json({ ok: false, error: "Sign in to read outside context." }, { status: 401 });
   }
 
   const payload = await collect().catch((error) => ({
@@ -271,6 +303,8 @@ export default async function (req: Request): Promise<Response> {
     error_detail: { host: "unknown", status: null, reason: String(error?.message || "unexpected failure").slice(0, 120) },
     location: LOCATION.label,
     forecast_source: null,
+    forecast_fetched_at: null,
+    source_failures: {} as SourceFailures,
     holidays: [] as Holiday[],
     forecast: [] as Day[],
     fetched_at: new Date().toISOString(),

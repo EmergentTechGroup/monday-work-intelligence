@@ -13,6 +13,7 @@ import SyncHistory from "@/components/operations/SyncHistory";
 import DeploymentEvents from "@/components/operations/DeploymentEvents";
 import WhatsAppCard from "@/components/operations/WhatsAppCard";
 import WeatherPanel from "@/components/WeatherPanel";
+import LastSynced from "@/components/sync/LastSynced";
 import EmptyState from "@/components/states/EmptyState";
 import ErrorState from "@/components/states/ErrorState";
 import SkeletonList from "@/components/states/SkeletonList";
@@ -142,6 +143,9 @@ function OperationsPage() {
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               Read-only, paginated, upserted on the external item id. Repeats update instead of duplicating, and an empty
               or partial response never deletes local records.
+            </p>
+            <p className="mt-1">
+              <LastSynced run={runs[0]} />
             </p>
           </div>
           <button

@@ -24,7 +24,7 @@ flowchart LR
   agent -->|read items| store
   fns -->|weather| meteo[Open-Meteo]
   fns -->|Run sync now| monday[Monday.com API<br/>GraphQL, read-only]
-  wf[Hourly Monday Sync<br/>cron 0 * * * *] -->|POST| route[/api/sync-monday<br/>admin required/]
+  wf[Hourly Monday Sync<br/>cron */15 * * * *, America/New_York] -->|POST| route[/api/sync-monday<br/>admin required/]
   route -->|GraphQL| monday
   route -->|upsert| store
   meta([Meta Cloud API]) -->|GET verify / POST message| wa[whatsappWebhook<br/>HMAC check]
@@ -80,7 +80,7 @@ sequenceDiagram
   participant R as Server (sync handler)
   participant M as Monday.com API
   participant E as Entities
-  T->>R: Hourly: POST /api/sync-monday. Manual: runMondaySync server function
+  T->>R: Every 15 minutes: POST /api/sync-monday. Manual: runMondaySync server function
   Note over R: Both paths require an admin;<br/>the scheduled step runs as the workflow creator.
   R->>M: boards(limit: 25, state: active) { id name }
   R->>M: items_page(limit: 100, cursor) per board, up to 10 pages

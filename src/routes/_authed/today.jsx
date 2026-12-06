@@ -11,10 +11,13 @@ import OnTrackStrip from "@/components/today/OnTrackStrip";
 import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
+import LastSynced from "@/components/sync/LastSynced";
+import RefreshDataButton from "@/components/sync/RefreshDataButton";
 import { getOutsideContext } from "@/lib/server-fns";
+import { useAuth } from "@/lib/AuthContext";
 import { openItems, rankAttention } from "@/lib/attention";
 import { onTrackSummary } from "@/lib/onTrack";
-import { fmtDate, fmtRelative, todayUtc } from "@/lib/format";
+import { fmtDate, todayUtc } from "@/lib/format";
 
 export const Route = createFileRoute("/_authed/today")({
   head: () => ({
@@ -27,6 +30,8 @@ export const Route = createFileRoute("/_authed/today")({
 });
 
 function TodayPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const today = todayUtc();
   const [openItem, setOpenItem] = useState(null);
 
@@ -61,7 +66,16 @@ function TodayPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Today" subtitle={fmtDate(today)} />
+      <PageHeader
+        title="Today"
+        subtitle={fmtDate(today)}
+        actions={
+          <>
+            <LastSynced run={lastSync} />
+            {isAdmin ? <RefreshDataButton /> : null}
+          </>
+        }
+      />
 
       {itemsQuery.isLoading ? (
         <div className="h-[74px] animate-pulse rounded-lg border border-border bg-card" aria-hidden="true" />
@@ -79,11 +93,7 @@ function TodayPage() {
             </p>
           )}
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            <span>
-              {lastSync
-                ? `Last synced ${fmtRelative(lastSync.finished_at || lastSync.started_at)}`
-                : "No sync has run yet"}
-            </span>
+            <span>Scheduled sync runs every 15 minutes</span>
             <span aria-hidden="true">·</span>
             <Link to="/operations" className="font-medium text-primary underline-offset-4 hover:underline">
               Integrations &amp; operations
@@ -110,6 +120,8 @@ function TodayPage() {
         forecast={outside?.forecast ?? []}
         holidays={outside?.holidays ?? []}
         items={itemsQuery.data ?? []}
+        source={outside?.forecast_source}
+        fetchedAt={outside?.forecast_fetched_at}
       />
 
       <p className="text-sm text-muted-foreground">

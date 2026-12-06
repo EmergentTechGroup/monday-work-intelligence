@@ -19,20 +19,20 @@
           "then": "end",
           "x-base44": {
             "title": "Run Monday sync",
-            "description": "Hourly read-only sync"
+            "description": "Read-only sync every 15 minutes"
           }
         }
       }
     ]
   },
-  "description": "Runs the read-only Monday.com sync every hour at :00 so work items stay current without an admin pressing the button. The admin button stays available for an immediate refresh.",
+  "description": "The only scheduled sync: the read-only Monday.com sync runs every 15 minutes in America/New_York with no end date, so work items stay current without an admin pressing a button. Pages never start a sync themselves; the admin controls on Today and Integrations & operations remain for an immediate refresh.",
   "trigger": {
     "condition": null,
     "config": {
       "trigger_type": "scheduled",
       "events": [],
       "schedule_mode": "recurring",
-      "cron_expression": "0 * * * *",
+      "cron_expression": "*/15 * * * *",
       "one_time_date": null,
       "timezone": "America/New_York",
       "interval_value": null,

@@ -1,9 +1,25 @@
 import WeatherIcon from "@/components/today/WeatherIcon";
-import { findHoliday, forecastFor, monthDayLabel, nextWorkingDays, weekdayLabel } from "@/lib/outside";
+import {
+  findHoliday,
+  forecastFor,
+  forecastSourceLabel,
+  monthDayLabel,
+  nextWorkingDays,
+  weekdayLabel,
+} from "@/lib/outside";
 import { OUTSIDE_LOCATION } from "@/lib/outsideConfig";
-import { todayUtc } from "@/lib/format";
+import { fmtDateTime, todayUtc } from "@/lib/format";
 
-export default function ThisWeekStrip({ forecast = [], holidays = [], items = [] }) {
+/** Tooltip on each day: which provider supplied the forecast and when it was fetched. */
+const forecastTitle = (day, source, fetchedAt) => {
+  const label = forecastSourceLabel(source);
+  const stamp = fetchedAt ? `fetched ${fmtDateTime(fetchedAt)}` : null;
+  const detail = [label, stamp].filter(Boolean).join(" · ");
+  if (!day) return detail ? `No forecast for this day · ${detail}` : "No forecast for this day";
+  return detail || "Forecast";
+};
+
+export default function ThisWeekStrip({ forecast = [], holidays = [], items = [], source, fetchedAt }) {
   const days = nextWorkingDays(todayUtc(), 5);
 
   return (
@@ -26,7 +42,10 @@ export default function ThisWeekStrip({ forecast = [], holidays = [], items = []
                 {weekdayLabel(date)}
               </p>
               <p className="text-sm font-semibold">{monthDayLabel(date)}</p>
-              <p className="mt-1.5 flex items-center justify-center gap-1 text-sm text-muted-foreground">
+              <p
+                className="mt-1.5 flex items-center justify-center gap-1 text-sm text-muted-foreground"
+                title={forecastTitle(day, source, fetchedAt)}
+              >
                 <WeatherIcon code={day?.weather_code} />
                 <span>{day?.precipitation_chance == null ? "—" : `${Math.round(day.precipitation_chance)}%`}</span>
               </p>
