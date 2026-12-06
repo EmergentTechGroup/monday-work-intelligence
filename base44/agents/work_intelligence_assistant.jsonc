@@ -30,7 +30,7 @@
   "selected_skill_names": [],
   "selected_workspace_skill_ids": [],
   "model": "automatic",
-  "whatsapp_greeting": "Hi, I'm your Monday Work Intelligence assistant. Ask \"what needs attention this week?\" for your weekly briefing.",
+  "whatsapp_greeting": "Hi, I'm the Work Intelligence Assistant. Ask me what needs attention this week.",
   "telegram_greeting": "",
   "line_greeting": "",
   "memory_config": {

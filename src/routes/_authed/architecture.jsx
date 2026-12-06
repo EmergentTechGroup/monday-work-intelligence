@@ -24,7 +24,7 @@ import {
   tests,
   whatsappChannel,
 } from "@/content/projectNotebook";
-import { apiCalls, apiCallsNote, secretRows, secretsNote } from "@/content/appGuide";
+import { apiCalls, apiCallsNote, freshData, secretRows, secretsNote } from "@/content/appGuide";
 import AttentionRules from "@/components/runbook/AttentionRules";
 import HowToVerify from "@/components/runbook/HowToVerify";
 import KnownLimits from "@/components/runbook/KnownLimits";
@@ -252,7 +252,8 @@ function ArchitecturePage() {
           </Section>
 
           <Section id="lifecycle" title="Data lifecycle">
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">{freshData}</p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               {dataLifecycle.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -287,7 +288,7 @@ function ArchitecturePage() {
           <Section
             id="whatsapp"
             title="WhatsApp channel"
-            hint="Base44's native agent channel is the way in: Base44 manages the number and the first message links the chat to the signed-in account. The Meta Cloud API webhook below is an optional alternative."
+            hint="Base44's native agent channel is the way in: Base44 manages the number and the first message links the chat to the signed-in account. The Meta-format endpoint below is optional and off until WHATSAPP_APP_SECRET is set."
           >
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-card p-4">
@@ -337,7 +338,7 @@ function ArchitecturePage() {
                 />
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-sm font-semibold">Connect a Meta app (optional)</h3>
+                <h3 className="text-sm font-semibold">Connecting WhatsApp</h3>
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                   {whatsappChannel.connect.map((step) => (
                     <li key={step}>{step}</li>

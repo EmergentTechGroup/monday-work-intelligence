@@ -28,6 +28,9 @@ export const appSummary = {
   ],
 };
 
+export const freshData =
+  "Fresh data: one scheduled workflow is the only thing that syncs. Hourly Monday Sync runs every 15 minutes in America/New_York with no end date and posts to the app's own sync route. An admin can press Refresh data on Today to run the same sync immediately; it is disabled while a run is in flight and shows the result. Nothing starts a sync when a page opens, mounts or loads a route: every page only reads stored WorkItem, Board and SyncRun rows, so the headline stays stable until the next scheduled run or an admin refresh.";
+
 export const attentionRules = {
   intro:
     "One rule, computed in code rather than by the model: an item needs attention when it is not Done and at least one reason applies. Each reason adds to a score; the list is sorted by score and then by the earliest due date.",
@@ -181,7 +184,7 @@ export const apiCallsNote =
 export const secretRows = [
   { name: "MONDAY_API_TOKEN", purpose: "Read-only monday.com sync.", read: "Sync server function only." },
   { name: "WHATSAPP_VERIFY_TOKEN", purpose: "Optional alternative path: matches hub.verify_token during Meta's one-time webhook check.", read: "whatsappWebhook function." },
-  { name: "WHATSAPP_APP_SECRET", purpose: "Optional alternative path: key for the X-Hub-Signature-256 check. Unsigned calls are accepted while it is unset.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_APP_SECRET", purpose: "Optional: turns the Meta-format endpoint on. While it is unset, POST answers 503 and processes nothing; with it, it is the X-Hub-Signature-256 key.", read: "whatsappWebhook function." },
   { name: "WHATSAPP_ACCESS_TOKEN", purpose: "Optional alternative path: bearer token for the outbound reply.", read: "whatsappWebhook function." },
   { name: "WHATSAPP_PHONE_NUMBER_ID", purpose: "Optional alternative path: phone number id used in the send URL.", read: "whatsappWebhook function." },
   { name: "GITHUB_WEBHOOK_SECRET", purpose: "Compared with the X-Webhook-Secret header on deploy events.", read: "githubWebhook function." },
@@ -208,9 +211,9 @@ export const knownLimits = [
     where: "The WhatsApp channel section on this page.",
   },
   {
-    limit: "Optional webhook accepts unsigned calls while WHATSAPP_APP_SECRET is unset",
-    meaning: "On that optional path, unsigned calls are accepted until the secret exists, so the endpoint is open to anyone who knows its URL.",
-    where: "The webhook card states it, and every stored row shows the outcome.",
+    limit: "Optional webhook is off until its app secret is set",
+    meaning: "Without WHATSAPP_APP_SECRET the Meta-format endpoint answers 503 and processes nothing, while GET verification still answers. Setting the secret turns it on, and every POST must then carry a valid signature.",
+    where: "The webhook card and the admin message console state it.",
   },
   {
     limit: "GitHub rulesets are reported, not enforced",

@@ -5,20 +5,27 @@ import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 
 const HINT = "Scan, send the prefilled message unedited, then ask a question.";
-const FAILED = "Couldn't get a WhatsApp link. Try New code.";
+const FAILED = "Couldn't get a WhatsApp link.";
+const STALE = "Press New code if this is more than 20 minutes old";
+
+const clockLabel = (date) =>
+  date ? date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }) : "";
 
 export default function WhatsAppQrCard() {
   const [status, setStatus] = useState("loading");
   const [url, setUrl] = useState(null);
+  const [createdAt, setCreatedAt] = useState(null);
 
   const load = useCallback(async () => {
     setStatus("loading");
     setUrl(null);
+    setCreatedAt(null);
     try {
       const response = await base44.functions.invoke("getWhatsAppLink", {});
       const payload = response?.data ?? response;
       if (payload?.ok && payload.url) {
         setUrl(payload.url);
+        setCreatedAt(new Date());
         setStatus("ready");
       } else {
         setStatus("error");
@@ -55,8 +62,11 @@ export default function WhatsAppQrCard() {
             <p className="text-sm text-muted-foreground">Getting your link…</p>
           </div>
         ) : status === "error" ? (
-          <div className="flex min-h-[280px] w-[280px] max-w-full items-center justify-center rounded-lg border border-dashed border-border bg-secondary p-4">
+          <div className="flex min-h-[280px] w-[280px] max-w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-secondary p-4">
             <p className="text-center text-sm text-muted-foreground">{FAILED}</p>
+            <Button variant="outline" size="sm" onClick={load}>
+              Try again
+            </Button>
           </div>
         ) : (
           <>
@@ -64,6 +74,8 @@ export default function WhatsAppQrCard() {
               <QRCodeSVG value={url} size={280} level="M" title="WhatsApp link for the Work Intelligence Assistant" />
             </div>
             <p className="w-full select-all break-all text-center text-sm text-muted-foreground">{url}</p>
+            <p className="text-sm text-muted-foreground">Code created at {clockLabel(createdAt)}</p>
+            <p className="text-center text-sm text-muted-foreground">{STALE}</p>
           </>
         )}
       </div>

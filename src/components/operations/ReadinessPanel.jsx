@@ -4,14 +4,6 @@ import ReadinessBadge from "./ReadinessBadge";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
 import { forecastSourceLabel } from "@/lib/outside";
 
-/** Names only. The readiness panel never receives or renders a secret value. */
-const WHATSAPP_SECRETS = [
-  ["verify_token", "WHATSAPP_VERIFY_TOKEN"],
-  ["app_secret", "WHATSAPP_APP_SECRET"],
-  ["access_token", "WHATSAPP_ACCESS_TOKEN"],
-  ["phone_number_id", "WHATSAPP_PHONE_NUMBER_ID"],
-];
-
 const GITHUB_NOTE =
   "Pull requests get an access and merge report. Branch protection and rulesets are reported, not enforced, on this GitHub plan.";
 
@@ -19,10 +11,6 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
   const monday = health.find((record) => record.service.startsWith("Monday.com"));
   const tokenMissing = Boolean(state) && !state.monday_token_configured;
   const mondayState = tokenMissing ? "blocked" : monday?.state || "not_implemented";
-
-  const flags = state?.whatsapp;
-  const missing = WHATSAPP_SECRETS.filter(([key]) => !flags?.[key]).map(([, name]) => name);
-  const whatsappConnected = Boolean(flags) && missing.length === 0;
 
   const latestDeploy = deploys[0];
   const outsideOk = outside?.ok === true;
@@ -79,19 +67,10 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
 
         <ReadinessRow
           name="WhatsApp"
-          sub="Base44 agent channel"
+          sub="Base44 channel for work_intelligence_assistant"
           badge={<ReadinessBadge tone="good">Base44-managed number</ReadinessBadge>}
-          fact="Native agent channel: Base44 manages the number, so there is no Meta app, webhook URL or secret. The person sends the first message with the activation code from Chat on WhatsApp, which links the chat to their signed-in account."
+          fact="Native channel: Base44 manages the number, so there is no Meta app, webhook URL or secret to configure. The person sends the first message with the activation code from Chat on WhatsApp, which links that chat to their signed-in account. Each message costs 1 integration credit."
           next="Next: open Ask the agent and choose Chat on WhatsApp to get the activation code."
-          note={
-            !flags
-              ? "Optional alternative: the older Meta Cloud API webhook also runs when its four secrets are set."
-              : whatsappConnected
-                ? "Optional alternative: the older Meta Cloud API webhook is configured and answers signed calls."
-                : `Optional alternative: the older Meta Cloud API webhook runs only once ${missing.join(", ")} ${
-                    missing.length === 1 ? "is" : "are"
-                  } set.`
-          }
         />
 
         <ReadinessRow

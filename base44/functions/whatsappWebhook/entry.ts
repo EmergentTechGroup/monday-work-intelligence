@@ -14,8 +14,9 @@ import { runWorkAgent } from "../../shared/workAgent.js";
  * A backend function because this app is invite-only: /api/* answers 401 without a Base44 session,
  * and Meta cannot send one. The function's own URL (/functions/whatsappWebhook) is reachable
  * anonymously, so the platform-level checks here are the gate: GET echoes hub.challenge only for
- * the configured verify token, and POST verifies X-Hub-Signature-256 when WHATSAPP_APP_SECRET is
- * set. The reply is stored even when the outbound credentials are missing, so nothing is lost.
+ * the configured verify token, and POST is off (503, nothing processed) until WHATSAPP_APP_SECRET
+ * is set, then requires a valid X-Hub-Signature-256. The reply is stored even when the outbound
+ * credentials are missing, so nothing is lost.
  */
 const readConfig = () => ({
   verifyToken: Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "",
@@ -42,13 +43,19 @@ export default async function (req: Request): Promise<Response> {
     return Response.json({ ok: false, error: "Use GET (verification) or POST (messages)." }, { status: 405 });
   }
 
-  const raw = await req.text();
+  // Fail closed: without the app secret there is no way to prove the caller is Meta,
+  // so the endpoint processes nothing instead of accepting unsigned bodies.
+  if (!config.appSecret) {
+    return Response.json(
+      { ok: false, error: "This endpoint is off until WHATSAPP_APP_SECRET is set." },
+      { status: 503 },
+    );
+  }
 
-  if (config.appSecret) {
-    const valid = await verifySignature(config.appSecret, raw, req.headers.get("x-hub-signature-256"));
-    if (!valid) {
-      return Response.json({ ok: false, error: "Invalid signature." }, { status: 401 });
-    }
+  const raw = await req.text();
+  const valid = await verifySignature(config.appSecret, raw, req.headers.get("x-hub-signature-256"));
+  if (!valid) {
+    return Response.json({ ok: false, error: "Invalid signature." }, { status: 401 });
   }
 
   let body: any;

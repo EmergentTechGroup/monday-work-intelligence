@@ -11,7 +11,7 @@ import { whatsappChannel } from "@/content/projectNotebook";
  * Admin message console: the server signs a real Meta-format payload with WHATSAPP_APP_SECRET,
  * and this posts it to the public webhook function so the inbound path runs end to end.
  */
-export default function WhatsAppConsole({ latest, onTested }) {
+export default function WhatsAppConsole({ latest, onTested, enabled = true }) {
   const sign = useServerFn(signWhatsAppTestMessage);
   const [question, setQuestion] = useState("Which items are blocked, and who owns them?");
   const [pending, setPending] = useState(false);
@@ -43,6 +43,11 @@ export default function WhatsAppConsole({ latest, onTested }) {
   return (
     <div className="mt-3 rounded-lg border border-border bg-secondary/40 p-3">
       <h3 className="text-sm font-semibold text-muted-foreground">Message console (admin)</h3>
+      {!enabled ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Disabled: the endpoint is off until WHATSAPP_APP_SECRET is set.
+        </p>
+      ) : null}
       <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-center gap-2">
         <Input
           value={question}
@@ -50,10 +55,11 @@ export default function WhatsAppConsole({ latest, onTested }) {
           minLength={2}
           maxLength={500}
           required
+          disabled={!enabled}
           placeholder="Question to send through the webhook"
           className="h-8 min-w-0 flex-1 text-sm"
         />
-        <Button type="submit" size="sm" disabled={pending || question.trim().length < 2}>
+        <Button type="submit" size="sm" disabled={!enabled || pending || question.trim().length < 2}>
           {pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
           Send through webhook
         </Button>
@@ -65,8 +71,8 @@ export default function WhatsAppConsole({ latest, onTested }) {
             <p className="text-destructive">{outcome.error}</p>
           ) : (
             <p className="text-muted-foreground">
-              POST /functions/whatsappWebhook → HTTP {outcome.http} · processed {outcome.body?.processed ?? 0} ·{" "}
-              {outcome.signed ? "signature verified against WHATSAPP_APP_SECRET" : "sent unsigned (WHATSAPP_APP_SECRET unset)"}
+              POST /functions/whatsappWebhook → HTTP {outcome.http} · processed {outcome.body?.processed ?? 0} · signature
+              verified against WHATSAPP_APP_SECRET
             </p>
           )}
         </div>

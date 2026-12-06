@@ -96,7 +96,9 @@ sequenceDiagram
 | Non-destructive | The sync never deletes local rows; an empty or failed read leaves existing data untouched |
 | Bounded | Up to 25 boards, 100 items per page, 10 pages per board |
 | Observable | Every attempt writes a `SyncRun` (outcome, counts, error category, sanitized summary) and refreshes the Monday card in `IntegrationHealth` |
-| Schedule | Workflow `Hourly Monday Sync`, cron `0 * * * *` in `America/New_York`, calls the server route; the admin **Run sync now** button runs the same code |
+| Schedule | Workflow `Hourly Monday Sync`, cron `*/15 * * * *` in `America/New_York` with no end date, calls the server route; the admin **Run sync now** and **Refresh data** buttons run the same code |
+
+**Fresh data.** One scheduled workflow is the only thing that syncs: `Hourly Monday Sync` runs every 15 minutes in `America/New_York` and posts to `/api/sync-monday`. An admin can press **Refresh data** on Today to run the same sync immediately; it is disabled while a run is in flight and shows the result. Nothing starts a sync when a page opens, mounts or loads a route: every page only reads stored `WorkItem`, `Board` and `SyncRun` rows, so the headline stays stable until the next scheduled run or an admin refresh.
 
 ## AI agent
 
@@ -114,7 +116,9 @@ The in-app question is validated with zod (2 to 500 characters). Verified over W
 
 ## WhatsApp channel
 
-`whatsappWebhook` implements Meta's WhatsApp Cloud API contract at `https://monday-work-wise.base44.app/functions/whatsappWebhook`. It is a Base44 backend function so Meta can reach it without an app session.
+The native Base44 agent channel is the way in for `work_intelligence_assistant`: Base44 manages the WhatsApp number, the person sends the first message with the activation code from Chat on WhatsApp, that first message links the chat to the signed-in account, and each message costs 1 integration credit. There is no Meta app, webhook URL or secret to configure.
+
+`whatsappWebhook` is the optional Meta-format endpoint, kept for a business that brings its own number, at `https://monday-work-wise.base44.app/functions/whatsappWebhook`. It is a Base44 backend function so Meta can reach it without an app session, and it is off until `WHATSAPP_APP_SECRET` is set: POST answers 503 and processes nothing, while GET verification still answers.
 
 ```mermaid
 sequenceDiagram
@@ -125,7 +129,7 @@ sequenceDiagram
   M->>W: GET hub.mode=subscribe, hub.verify_token, hub.challenge
   W-->>M: 200 echoing the challenge if token = WHATSAPP_VERIFY_TOKEN, else 403
   M->>W: POST message with X-Hub-Signature-256
-  Note over W: HMAC-SHA256 over the raw body with WHATSAPP_APP_SECRET,<br/>constant-time compare. Mismatch = 401. Secret unset = check skipped.
+  Note over W: Secret unset = 503, nothing processed.<br/>With it: HMAC-SHA256 over the raw body, constant-time compare, mismatch = 401.
   W->>E: Look up message_id; skip if a row exists
   W->>G: Question text (max 500 chars), service-role read
   G-->>W: Answer
@@ -136,6 +140,7 @@ sequenceDiagram
 
 | Status stored | Meaning |
 | --- | --- |
+| Not stored (503) | `WHATSAPP_APP_SECRET` is unset: POST is refused before the body is read, so no row is created |
 | `replied` | Graph API accepted the reply |
 | `reply_not_sent: credentials not configured` | `WHATSAPP_ACCESS_TOKEN` or `WHATSAPP_PHONE_NUMBER_ID` is unset; the reply is stored, not sent |
 | `reply_failed: HTTP <status>` | Graph API answered a non-2xx status (8 second timeout) |
@@ -143,9 +148,9 @@ sequenceDiagram
 
 - Only text messages are handled; other types are ignored.
 - The full sender number is never stored: `wa_from` keeps the last four digits.
-- The admin Message console builds a Meta-format payload, has a server function sign it with `WHATSAPP_APP_SECRET` (the secret never reaches the browser), and posts it to the function URL.
+- The admin Message console builds a Meta-format payload, has a server function sign it with `WHATSAPP_APP_SECRET` (the secret never reaches the browser), and posts it to the function URL. While the secret is unset the console is shown disabled with a one-line note.
 - Duplicate protection is a lookup on `message_id` before insert, so a Meta retry of the same id is skipped. It is a check-then-insert, not a database constraint.
-- The Operations page shows a Connected badge only when all four WhatsApp secrets exist, and a notice while the app secret is unset.
+- The Operations readiness row describes the native channel: Base44-managed number, activation code, 1 integration credit per message. The endpoint card reads On only when `WHATSAPP_APP_SECRET` exists.
 
 ## GitHub CI/CD and deploy events
 
@@ -214,7 +219,8 @@ All entities except `User` declare the same access rule: read for admin and user
 | No items visible | `runWorkAgent` | Status `no_data` with a message to ask an admin to sync |
 | GitHub webhook: wrong method, unset secret, wrong or missing secret, bad body | `githubWebhook` | 405, 503, 401, 400 respectively; nothing stored on any of them |
 | WhatsApp verify: wrong or unset token | `whatsappWebhook` GET | 403; Meta keeps the webhook unverified |
-| WhatsApp bad signature | `whatsappWebhook` POST | 401 and nothing processed (only while `WHATSAPP_APP_SECRET` is set) |
+| WhatsApp app secret unset | `whatsappWebhook` POST | 503 with a short message; nothing read or stored |
+| WhatsApp bad signature | `whatsappWebhook` POST | 401 and nothing processed |
 | WhatsApp body not JSON or no text message | `whatsappWebhook` | 200 with `processed: 0`, nothing stored |
 | Duplicate delivery | `message_id` lookup | Skipped; one row per message id |
 | WhatsApp outbound missing or failing | `sendWhatsAppReply` | Row stored with `reply_not_sent` or `reply_failed`; the webhook still answers 200 |
@@ -232,21 +238,28 @@ Names and locations only; no value appears in this document or in the repository
 | `GITHUB_WEBHOOK_SECRET` | Base44 app secret | `githubWebhook` compares it with `X-Webhook-Secret` |
 | `BASE44_WEBHOOK_SECRET` | GitHub repository secret | Sent by the notify job; must equal `GITHUB_WEBHOOK_SECRET` |
 | `ACCESS_REPORT_TOKEN` | GitHub repository secret (optional) | Token with Administration read for the access report; falls back to the workflow token |
-| `WHATSAPP_VERIFY_TOKEN` | Base44 app secret | GET verification handshake |
-| `WHATSAPP_APP_SECRET` | Base44 app secret | HMAC key for `X-Hub-Signature-256`; also signs console messages server-side |
-| `WHATSAPP_ACCESS_TOKEN` | Base44 app secret | Bearer token for outbound Graph API replies |
-| `WHATSAPP_PHONE_NUMBER_ID` | Base44 app secret | Path segment of the outbound Graph API call |
+| `WHATSAPP_VERIFY_TOKEN` (optional) | Base44 app secret | GET verification handshake |
+| `WHATSAPP_APP_SECRET` (optional) | Base44 app secret | Turns the Meta-format endpoint on: POST is 503 without it, then it is the HMAC key for `X-Hub-Signature-256` and the console's signing key |
+| `WHATSAPP_ACCESS_TOKEN` (optional) | Base44 app secret | Bearer token for outbound Graph API replies |
+| `WHATSAPP_PHONE_NUMBER_ID` (optional) | Base44 app secret | Path segment of the outbound Graph API call |
 | Auth0 client credentials | Base44 Settings, Authentication, SSO | Held by the platform for the OIDC code exchange; never in code or entities |
 
 No credential is needed for Open-Meteo, and the AI gateway is authenticated by the platform and billed to the app's AI credits. The deploy webhook URL is written in `ci.yml`, not stored as a secret. The Operations page shows only whether each secret exists, never its value.
 
-## Connecting a WhatsApp number
+## Connecting WhatsApp
 
-Until these are set, the channel stores each reply with the status `reply_not_sent: credentials not configured`. Meta developer registration requires phone verification, and the free test number only sends to phone numbers verified in Meta's console.
+The native Base44 channel is the whole setup: nothing to register, nothing to configure in Meta.
 
-1. **Create the Meta app.** Register as a Meta developer, create an app, and add the WhatsApp product. Registration includes phone verification.
-2. **Choose a verify token.** Set it as `WHATSAPP_VERIFY_TOKEN` in the Base44 app secrets before saving the webhook, because Meta verifies on save.
-3. **Register the callback.** In WhatsApp configuration, set the callback URL to `https://monday-work-wise.base44.app/functions/whatsappWebhook` and the same verify token. Subscribe to the `messages` field.
-4. **Add the sending credentials.** Set `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN` from the app's WhatsApp getting-started page.
-5. **Enforce signatures.** Set `WHATSAPP_APP_SECRET` from the Meta app's basic settings. From then on an unsigned or mis-signed POST returns 401.
-6. **Send a test text.** Message the number from a verified phone. The Operations page shows the stored row with status `replied` and the Connected badge.
+1. **Open Agents.** In Dashboard > Agents, select `work_intelligence_assistant`.
+2. **Open its WhatsApp tab.** Base44 manages the number, so there is no Meta app, token or webhook to create.
+3. **Press Send to Chat**, or use Chat on WhatsApp on the Ask the agent page. WhatsApp opens with the activation code already filled in.
+4. **Send that first message unedited.** The activation code links the chat to the signed-in account, and every later answer is read with that account's rules.
+5. **Read transcripts in the Users tab** of Dashboard > Agents, beside the channel summary.
+6. **Credit use.** Each message costs 1 integration credit.
+
+### Optional: bringing your own Meta number
+
+Create a Meta app, register `https://monday-work-wise.base44.app/functions/whatsappWebhook` as the callback with `WHATSAPP_VERIFY_TOKEN`, set `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`, then set `WHATSAPP_APP_SECRET` to turn the endpoint on. Until that secret exists, POST answers 503 and stores nothing. Meta developer registration requires phone verification, and the free test number only sends to phone numbers verified in Meta's console.
+
+1. **Set the app secret.** Set `WHATSAPP_APP_SECRET` from the Meta app's basic settings. . Without it POST answers 503 and processes nothing; with it, an unsigned or mis-signed POST returns 401.
+2. **Send a test text.** Message the number from a verified phone. The Operations page shows the stored row with status `replied` and the endpoint marked On.
