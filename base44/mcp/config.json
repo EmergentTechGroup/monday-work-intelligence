@@ -1,0 +1,22 @@
+{
+  "profiles": [
+    {
+      "id": "a3f7c19b8d24e5061f9c7a2b",
+      "name": "Work Intelligence Voice",
+      "description": "Tool set for the voice assistant on Today and Ask the agent: answers questions about work items, boards, deliveries and the weekly briefing by delegating to the Work Intelligence Assistant agent. Read-only; it has no direct entity tools.",
+      "tools": {
+        "excluded_agents": [],
+        "entity_overrides": {
+          "Board": { "operations": [] },
+          "WorkItem": { "operations": [] },
+          "SyncRun": { "operations": [] },
+          "DeploymentEvent": { "operations": [] },
+          "WhatsAppMessage": { "operations": [] },
+          "IntegrationHealth": { "operations": [] },
+          "WeatherReading": { "operations": [] },
+          "BriefingRun": { "operations": [] }
+        }
+      }
+    }
+  ]
+}

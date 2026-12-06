@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth-middleware";
 import { hasMondayToken, readWeather, syncMondayBoards } from "@/lib/integrations.server";
 import { readOutsideContext } from "@/lib/outsideContext.server";
 import { runWorkAgent } from "@/lib/workAgent.server";
+import { sendMondayBriefing } from "@/lib/briefing.server";
+import { endVoiceCall, startVoiceCall } from "@/lib/voice.server";
 import { buildConsolePayload, readWhatsAppConfig, signPayload } from "@/lib/whatsapp.server";
 
 const ADMIN_ONLY = "Only an admin can run a Monday.com sync.";
@@ -89,4 +91,44 @@ export const signWhatsAppTestMessage = createServerFn({ method: "POST" })
       raw,
       signature: config.appSecret ? await signPayload(config.appSecret, raw) : null,
     };
+  });
+
+/**
+ * Voice assistant. Signed-in callers only: every minute of a call bills the workspace's credits,
+ * and the call's tools run with the caller's own read rules.
+ */
+export const startVoiceSession = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ sdp: z.string().min(1).max(20000) }))
+  .handler(async ({ data, context }) => {
+    const session = await startVoiceCall({ base44: context.getBase44(), sdp: data.sdp });
+    return { sessionId: session.sessionId, sdp: session.sdp, expiresAt: session.expiresAt };
+  });
+
+export const endVoiceSession = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ sessionId: z.string().min(1).max(200) }))
+  .handler(async ({ data, context }) => {
+    await endVoiceCall({ base44: context.getBase44(), sessionId: data.sessionId });
+    return { ok: true };
+  });
+
+/** Admin Send now: the same computation and email the scheduled workflow runs. */
+export const sendBriefingNow = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    if (context.user.role !== "admin") {
+      return {
+        ok: false,
+        outcome: "blocked",
+        headline: "",
+        sent: 0,
+        admins: 0,
+        detail: "Only an admin can send the briefing.",
+      };
+    }
+    return sendMondayBriefing({
+      base44: context.getBase44(),
+      triggeredBy: `manual:${context.user.email || "admin"}`,
+    });
   });

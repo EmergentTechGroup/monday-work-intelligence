@@ -3,6 +3,7 @@ import PageHeader from "@/components/PageHeader";
 import AgentChat from "@/components/agent/AgentChat";
 import WhatsAppConnectButton from "@/components/agent/WhatsAppConnectButton";
 import WhatsAppQrCard from "@/components/agent/WhatsAppQrCard";
+import VoiceAssistantButton from "@/components/voice/VoiceAssistantButton";
 import SourceBadge from "@/components/SourceBadge";
 import { useSourceMode } from "@/lib/useSourceMode";
 
@@ -30,6 +31,7 @@ function AgentPage() {
         actions={
           <>
             <SourceBadge mode={mode} />
+            <VoiceAssistantButton />
             <WhatsAppConnectButton />
           </>
         }

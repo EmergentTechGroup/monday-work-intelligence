@@ -13,6 +13,7 @@ import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
 import LastSynced from "@/components/sync/LastSynced";
 import RefreshDataButton from "@/components/sync/RefreshDataButton";
+import VoiceAssistantButton from "@/components/voice/VoiceAssistantButton";
 import { getOutsideContext } from "@/lib/server-fns";
 import { useAuth } from "@/lib/AuthContext";
 import { openItems, rankAttention } from "@/lib/attention";
@@ -71,6 +72,7 @@ function TodayPage() {
         subtitle={fmtDate(today)}
         actions={
           <>
+            <VoiceAssistantButton />
             <LastSynced run={lastSync} />
             {isAdmin ? <RefreshDataButton /> : null}
           </>

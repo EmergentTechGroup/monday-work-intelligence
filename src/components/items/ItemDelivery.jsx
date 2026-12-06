@@ -14,12 +14,13 @@ export default function ItemDelivery({ item }) {
   const externalId = String(item.external_id || "").toLowerCase();
   const title = String(item.title || "").toLowerCase();
 
-  const matches = events
-    .filter((event) => {
-      const message = String(event.message || "").toLowerCase();
-      return (externalId && message.includes(externalId)) || (title && message.includes(title));
-    })
-    .slice(0, 3);
+  const named = events.filter((event) => {
+    const message = String(event.message || "").toLowerCase();
+    return (externalId && message.includes(externalId)) || (title && message.includes(title));
+  });
+  // A publish row names no item, so the newest one rides along as app-level delivery context.
+  const published = events.filter((event) => String(event.sha || "").startsWith("publish-")).slice(0, 1);
+  const matches = [...named, ...published].slice(0, 3);
 
   if (isLoading) {
     return <p className="mt-2 text-sm text-muted-foreground">Checking recent deploys…</p>;

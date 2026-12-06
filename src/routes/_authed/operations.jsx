@@ -12,6 +12,7 @@ import ServiceCard from "@/components/operations/ServiceCard";
 import SyncHistory from "@/components/operations/SyncHistory";
 import DeploymentEvents from "@/components/operations/DeploymentEvents";
 import WhatsAppCard from "@/components/operations/WhatsAppCard";
+import MondayBriefingCard from "@/components/operations/MondayBriefingCard";
 import WeatherPanel from "@/components/WeatherPanel";
 import LastSynced from "@/components/sync/LastSynced";
 import EmptyState from "@/components/states/EmptyState";
@@ -163,6 +164,8 @@ function OperationsPage() {
           </p>
         ) : null}
       </section>
+
+      <MondayBriefingCard isAdmin={isAdmin} />
 
       <section>
         <h2 className="mb-2 text-sm font-semibold">Service state</h2>

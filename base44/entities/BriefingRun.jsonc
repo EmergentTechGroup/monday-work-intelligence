@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "name": "BriefingRun",
+  "description": "One Monday briefing send: the headline it carried, how many admins it reached and its outcome. Holds no recipient address and no message body.",
+  "properties": {
+    "sent_at": {
+      "type": "string",
+      "description": "ISO timestamp of the attempt"
+    },
+    "headline": {
+      "type": "string",
+      "description": "The same headline the Today page renders"
+    },
+    "recipients": {
+      "type": "number",
+      "description": "How many admins the email reached"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "failed"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "detail": {
+      "type": "string",
+      "description": "Short summary with counts only, never an email address"
+    },
+    "triggered_by": {
+      "type": "string",
+      "description": "scheduled:<admin> or manual:<admin>"
+    }
+  },
+  "required": [
+    "sent_at",
+    "outcome"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

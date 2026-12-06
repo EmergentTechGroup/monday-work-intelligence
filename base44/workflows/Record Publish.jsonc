@@ -1,0 +1,41 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "record_publish",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "record_publish": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/record-publish",
+            "method": "POST",
+            "body": {
+              "published_at": "${ .trigger.occurred_at }",
+              "published_by": "${ .trigger.published_by }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Record the publish",
+            "description": "Writes a deployment event"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Records every successful publish as a deployment event, so it appears with the other deploys.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "app_publish",
+      "events": [
+        "published"
+      ]
+    }
+  },
+  "name": "Record Publish"
+}

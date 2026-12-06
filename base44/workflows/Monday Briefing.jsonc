@@ -1,0 +1,45 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "monday_briefing",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_briefing": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/monday-briefing",
+            "method": "POST"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send the Monday briefing",
+            "description": "Headline and top five items"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Emails the needs-attention headline and the top five items to admins every Monday at 8:00 in America/New_York.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 8 * * 1",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Monday Briefing"
+}
