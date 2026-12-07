@@ -202,13 +202,12 @@ function buildPrompt({ question, selected, records, today, rows }) {
 }
 
 /**
- * Run the agent over the work items the given client may read.
- * `privilegedRead` is for paths with no app session (the WhatsApp webhook), where the
- * service-role client reads the same bounded record set instead of a visitor's scope.
+ * Run the agent over the work items the given client may read. The caller always passes its own
+ * client and there is no privileged path, so the read rule decides the record set: a chat that is
+ * linked to an account answers with only the teams that account may read.
  */
-export async function runWorkAgent({ base44, question, privilegedRead = false }) {
-  const readClient = privilegedRead ? base44.asServiceRole : base44;
-  const page = await readClient.entities.WorkItem.list({ limit: 500, sort: "-item_updated_at" });
+export async function runWorkAgent({ base44, question }) {
+  const page = await base44.entities.WorkItem.list({ limit: 500, sort: "-item_updated_at" });
   const records = Array.isArray(page) ? page : page?.items || [];
 
   if (!records.length) {

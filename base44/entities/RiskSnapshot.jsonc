@@ -32,7 +32,7 @@
     },
     "risk_score": {
       "type": "number",
-      "description": "0 to 100: under 40 low, 40 to 70 elevated, above 70 high"
+      "description": "0 to 100: under 25 low, 25 to 50 elevated, above 50 high"
     },
     "top_risks": {
       "type": "array",

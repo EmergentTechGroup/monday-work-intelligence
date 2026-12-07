@@ -66,6 +66,8 @@ function ImportPlanPage() {
     setPlan(null);
     try {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      // Recorded against this person before it is read, so the extraction can prove the file is theirs.
+      await base44.entities.PlanUpload.create({ file_uri, file_name: file.name, kind: fileKind });
       const result = await extract({ data: { file_uri, kind: fileKind } });
       if (!result?.ok) {
         setError(result?.error || "The file could not be read.");

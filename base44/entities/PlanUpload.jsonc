@@ -1,0 +1,80 @@
+{
+  "type": "object",
+  "name": "PlanUpload",
+  "description": "One file a person uploaded to read a plan from. It exists so the extraction can prove the file belongs to the caller before it is read; it holds the file reference only, never the file's contents.",
+  "properties": {
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage reference returned by the upload"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "document",
+        "csv"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    }
+  },
+  "required": [
+    "file_uri"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

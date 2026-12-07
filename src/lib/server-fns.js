@@ -7,7 +7,6 @@ import { readOutsideContext } from "@/lib/outsideContext.server";
 import { runWorkAgent } from "@/lib/workAgent.server";
 import { sendMondayBriefing } from "@/lib/briefing.server";
 import { endVoiceCall, startVoiceCall } from "@/lib/voice.server";
-import { buildConsolePayload, readWhatsAppConfig, signPayload } from "@/lib/whatsapp.server";
 import { extractPlan } from "@/lib/planImport.server";
 
 const ADMIN_ONLY = "Only an admin can run a Monday.com sync.";
@@ -15,19 +14,10 @@ const ADMIN_ONLY = "Only an admin can run a Monday.com sync.";
 /** Booleans only: whether a credential exists on the server, never the value. */
 export const getIntegrationState = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(async () => {
-    const whatsapp = readWhatsAppConfig();
-    return {
-      monday_token_configured: hasMondayToken(),
-      whatsapp: {
-        verify_token: Boolean(whatsapp.verifyToken),
-        app_secret: Boolean(whatsapp.appSecret),
-        access_token: Boolean(whatsapp.accessToken),
-        phone_number_id: Boolean(whatsapp.phoneNumberId),
-      },
-      checked_at: new Date().toISOString(),
-    };
-  });
+  .handler(async () => ({
+    monday_token_configured: hasMondayToken(),
+    checked_at: new Date().toISOString(),
+  }));
 
 /**
  * Outside data source, read on the server and cached for 30 minutes in a stored record.
@@ -74,26 +64,6 @@ export const askWorkAgent = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ question: z.string().trim().min(2).max(500) }))
   .handler(({ data, context }) => runWorkAgent({ base44: context.getBase44(), question: data.question }));
-
-/**
- * Builds a real Meta-format webhook body and signs it with WHATSAPP_APP_SECRET on the server,
- * so the admin message console never handles the secret and still exercises the signed path.
- */
-export const signWhatsAppTestMessage = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(z.object({ question: z.string().trim().min(2).max(500) }))
-  .handler(async ({ data, context }) => {
-    if (context.user.role !== "admin") {
-      return { ok: false, error: "Only an admin can use the message console." };
-    }
-    const config = readWhatsAppConfig();
-    const raw = buildConsolePayload(data.question);
-    return {
-      ok: true,
-      raw,
-      signature: config.appSecret ? await signPayload(config.appSecret, raw) : null,
-    };
-  });
 
 /**
  * Voice assistant. Signed-in callers only: every minute of a call bills the workspace's credits,
@@ -171,9 +141,17 @@ export const extractPlanFile = createServerFn({ method: "POST" })
       kind: z.enum(["document", "csv"]),
     }),
   )
-  .handler(({ data, context }) =>
-    extractPlan({ base44: context.getBase44(), fileUri: data.file_uri, kind: data.kind }),
-  );
+  .handler(async ({ data, context }) => {
+    // Read through the caller's own client, so the upload's read rule decides what is visible: a
+    // file someone else uploaded is invisible here, and the extraction is refused.
+    const base44 = context.getBase44();
+    const owned = await base44.entities.PlanUpload.filter({ file_uri: data.file_uri });
+    if (!(owned?.length ?? 0)) {
+      setResponseStatus(403);
+      throw Object.assign(new Error("That file is not one of your uploads."), { status: 403 });
+    }
+    return extractPlan({ base44, fileUri: data.file_uri, kind: data.kind });
+  });
 
 /** Saves the rows the person confirmed, tagged with the file they came from. */
 export const saveProposedItems = createServerFn({ method: "POST" })

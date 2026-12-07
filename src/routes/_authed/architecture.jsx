@@ -226,9 +226,9 @@ function ArchitecturePage() {
                 records.
               </li>
               <li className="rounded-lg border border-border bg-card p-3">
-                <span className="font-medium">3. Service-role client (narrow).</span> Used in exactly three places: the
-                sync writer, the model call and the WhatsApp read. Each sits behind an admin check or a read-only data
-                boundary over the same bounded record set.
+                <span className="font-medium">3. Service-role client (narrow).</span> Used only in server code that sits
+                behind an admin check or an ownership check: the sync writer, the snapshot and brief builders, the
+                avatar sessions, and the plan extraction that follows a verified upload. No chat or page read uses it.
               </li>
               <li className="rounded-lg border border-border bg-card p-3">
                 <span className="font-medium">4. External calls.</span> monday.com, Nager.Date and Open-Meteo are called
@@ -237,9 +237,10 @@ function ArchitecturePage() {
                 and never logged raw.
               </li>
             </ol>
-            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              Known boundary weakness: the read rule admits every signed-in user to every board. This is a single-tenant
-              build; per-team isolation needs board membership in the read rule.
+            <p className="mt-3 rounded-lg border border-border bg-secondary p-3 text-sm text-muted-foreground">
+              Team scope: boards, work items and risk snapshots each carry one team, and a member reads only the rows
+              whose team is on their user record. Admins read every team. The portfolio briefs and the WhatsApp message
+              log are admin-only.
             </p>
           </Section>
 
@@ -303,7 +304,7 @@ function ArchitecturePage() {
           <Section
             id="whatsapp"
             title="WhatsApp channel"
-            hint="Base44's native agent channel is the way in: Base44 manages the number and the first message links the chat to the signed-in account. The Meta-format endpoint below is optional and off until WHATSAPP_APP_SECRET is set."
+            hint="Base44's native agent channel is the only way in: Base44 manages the number, and the first message links the chat to a registered app user."
           >
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-card p-4">
@@ -317,40 +318,12 @@ function ArchitecturePage() {
                 <p className="mt-2 text-sm text-muted-foreground">{whatsappChannel.native.note}</p>
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-sm font-semibold">Optional alternative: Meta Cloud API webhook</h3>
-                <p className="mt-1 break-all font-mono text-sm">{whatsappChannel.webhookUrl}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{whatsappChannel.state}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{whatsappChannel.console}</p>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-sm font-semibold">Webhook event flow &amp; signature check</h3>
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-                  {whatsappChannel.flow.map((step) => (
-                    <li key={step}>{step}</li>
+                <h3 className="text-sm font-semibold">Who is answered, and with which data</h3>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {whatsappChannel.identity.map((item) => (
+                    <li key={item}>{item}</li>
                   ))}
-                </ol>
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="mb-2 text-sm font-semibold">Webhook secrets</h3>
-                <DataTable
-                  columns={[
-                    { key: "name", label: "Name" },
-                    { key: "used", label: "Purpose" },
-                  ]}
-                  rows={whatsappChannel.secrets}
-                  dense
-                />
-              </div>
-              <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="mb-2 text-sm font-semibold">Webhook error handling</h3>
-                <DataTable
-                  columns={[
-                    { key: "case", label: "Case" },
-                    { key: "behaviour", label: "Behaviour" },
-                  ]}
-                  rows={whatsappChannel.errors}
-                  dense
-                />
+                </ul>
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold">Connecting WhatsApp</h3>

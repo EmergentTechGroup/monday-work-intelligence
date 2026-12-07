@@ -85,7 +85,7 @@ export const capabilityMatrix = [
   {
     area: "WhatsApp channel",
     status: "Available",
-    evidence: "Native agent channel: Base44 manages the number, and the first message carries the activation code from Chat on WhatsApp, which links the chat to the person's signed-in account. The older Meta Cloud API webhook (/functions/whatsappWebhook) is kept as an optional alternative; it answers its own 403 on a wrong verify token, and the WhatsAppMessage store and admin message console work end to end.",
+    evidence: "Native agent channel: Base44 manages the number, and the first message carries the activation code from Chat on WhatsApp, which links the chat to the person's signed-in account. There is no Meta app, webhook URL or secret on this path: the channel is closed to anonymous senders, and every linked answer reads with that account's teams.",
   },
   {
     area: "GitHub sync & Actions",
@@ -243,7 +243,7 @@ export const features = [
   { id: "F10", priority: "P1", title: "Sync status and safe failure reporting", acceptance: "SyncRun rows show outcome, counts, sanitized category and summary.", status: "PASS", evidence: "Runs are recorded with outcome, counts, a sanitized category and a one-line summary: the pre-token attempt wrote blocked/not_configured, the 21:13 run wrote success with counts, and the 21:16 re-run recorded 0/0/3. The card is now rewritten from the same payload, so the service card cannot disagree with the run." },
   { id: "F15", priority: "P1", title: "Scheduled sync every 15 minutes alongside the admin button", acceptance: "A scheduled workflow syncs every 15 minutes; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Monday Sync (every 15 min)' was created active (cron */15 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
   { id: "F11", priority: "P2", title: "SSO (Auth0 OIDC)", acceptance: "Round-trip sign-in with a test account.", status: "PASS", evidence: "Auth0 tenant dev-4rojw181dv1yyb5j over OIDC; a test account completed the round-trip sign-in on 2026-12-02." },
-  { id: "F12", priority: "P2", title: "WhatsApp agent channel", acceptance: "One inbound message over the agent path, answered in the same words as the in-app chat.", status: "NOT RUN", evidence: "The native channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent. The optional Meta webhook path at /functions/whatsappWebhook is exercised from the admin message console." },
+  { id: "F12", priority: "P2", title: "WhatsApp agent channel", acceptance: "One inbound message over the agent path, answered in the same words as the in-app chat.", status: "NOT RUN", evidence: "The native channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent. The channel is closed to anonymous senders (allow_anonymous_access is off) and its reads run as the linked account." },
   { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "PASS", evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected and CI run #6 succeeded on 2026-12-02; the workflow's signed webhook is storing deploy events." },
   { id: "F14", priority: "P0", title: "In-app architecture, runbook and test report", acceptance: "Every claim on the page matches a configured state or a recorded test.", status: "PASS", evidence: "Page renders 8 tables from this module; blocked states match the operations view." },
 ];
@@ -270,14 +270,10 @@ export const tests = [
   { id: "T14", name: "Empty state for a filter with no matches", expected: "Zero rows plus an explicit empty-state message.", observed: "0 rows and 'No items match these filters' rendered; clearing restored the full set.", status: "PASS", date: "2026-12-01" },
   { id: "T15", name: "Live Monday sync", expected: "The active board and its items are stored as monday_live rows with a success SyncRun.", observed: "21:13Z run: success, 1 board, 3 inserted, 0 updated, 0 skipped. The synced items carry the source statuses (Not started, Done, Stuck) on the one synced board. 20 seeded sample items and 5 sample boards then deleted; 3 items and 1 board remain.", status: "PASS", date: "2026-12-01" },
   { id: "T23", name: "Deploy webhook refuses an unproven caller", expected: "No header and a wrong header are both refused; nothing is stored.", observed: "Before GITHUB_WEBHOOK_SECRET existed the route answered 503 with 'not configured'. After the secret was set, a call with no header and a call with a wrong X-Webhook-Secret both answered 401 'Invalid webhook secret' and wrote no DeploymentEvent. The accepted path is still unexercised, because only the GitHub workflow can send the real secret. Superseded by T29 and T30: /api/* sits behind the app's invite-only gate, so the same checks now run in the githubWebhook function.", status: "PASS", date: "2026-12-02" },
-  { id: "T24", name: "WhatsApp webhook verification refuses an unknown token", expected: "A GET with the wrong verify token is refused; only the configured token echoes hub.challenge.", observed: "With WHATSAPP_VERIFY_TOKEN unset, GET with hub.mode=subscribe, a token and hub.challenge=1158201444 answered 403 'Verification failed', so an unverified webhook cannot be registered. The echoing path still needs the secret.", status: "PASS", date: "2026-12-02" },
-  { id: "T25", name: "WhatsApp inbound text reaches the agent and is stored", expected: "A Meta-format POST is parsed, answered by the same agent, and stored with the masked sender and a truthful status.", observed: "POST answered 200 with processed 1. The stored row read ••••1234, the inbound question, the agent's answer ('Task 3 is the only item currently in a Stuck status...') and status 'reply_not_sent: credentials not configured', because the outbound secrets are absent. Superseded by T31: the same flow now runs in the whatsappWebhook function.", status: "PASS", date: "2026-12-02" },
-  { id: "T26", name: "WhatsApp signature check rejects a bad signature", expected: "With WHATSAPP_APP_SECRET set, a body whose X-Hub-Signature-256 does not match answers 401 and stores nothing.", observed: "Not run: the secret is unset, so POST answers 503 and processes nothing until it is set. The 401 path needs the secret present.", status: "NOT RUN", date: "2026-12-02" },
-  { id: "T27", name: "Real WhatsApp delivery round trip", expected: "A message from a test number is answered on the phone.", observed: "Only the Meta business account and phone number are pending; the webhook itself is live and exercised from the admin message console.", status: "BLOCKED", date: "2026-12-02" },
-  { id: "T28", name: "Public webhook URLs sit outside the invite-only gate", expected: "An anonymous request on the published app reaches the webhook code instead of the platform login check.", observed: "With no session, GET /api/nope answered 401 'No authentication header' while GET /functions/nope answered 404 'Backend function not found or not deployed'. Both webhooks therefore run as backend functions at /functions/githubWebhook and /functions/whatsappWebhook.", status: "PASS", date: "2026-12-02" },
+  { id: "T24", name: "Meta-format WhatsApp webhook removed", expected: "The unused Meta Cloud API path leaves no code, no secret name and no page row behind.", observed: "whatsappWebhook, base44/shared/whatsapp.js, src/lib/whatsapp.server.js and the admin message console are deleted, and the four WHATSAPP_* names are gone from code and documentation. The two hardcoded-secret findings and the privileged-read finding in the security scan pointed at exactly those files.", status: "PASS", date: "2026-12-07" },
+  { id: "T26", name: "WhatsApp answers are bound to the signed-in account", expected: "Only a chat linked to a registered app user is answered, and the answer holds only that account's teams.", observed: "The agent sets allow_anonymous_access false, and no agent path reads with the service role: the workAgent function reads with the caller's own client, so the team read rule applies. A live phone round trip is still to be made.", status: "NOT RUN", date: "2026-12-07" },
+  { id: "T28", name: "Public webhook URLs sit outside the invite-only gate", expected: "An anonymous request on the published app reaches the webhook code instead of the platform login check.", observed: "With no session, GET /api/nope answered 401 'No authentication header' while GET /functions/nope answered 404 'Backend function not found or not deployed'. The deploy webhook therefore runs as a backend function at /functions/githubWebhook.", status: "PASS", date: "2026-12-02" },
   { id: "T29", name: "Deploy webhook refuses a wrong shared secret", expected: "A POST with a wrong X-Webhook-Secret answers 401 and stores nothing.", observed: "POST to https://monday-work-wise.base44.app/functions/githubWebhook with a wrong X-Webhook-Secret and no session answered 401 'Invalid webhook secret.' and created no DeploymentEvent (the store holds none). A plain GET answers 405 'Use POST.' from the function itself.", status: "PASS", date: "2026-12-02" },
-  { id: "T30", name: "WhatsApp verification refuses an unknown token on the published app", expected: "An anonymous GET with a wrong verify token answers 403 from the function itself.", observed: "https://monday-work-wise.base44.app/functions/whatsappWebhook?hub.mode=subscribe&hub.verify_token=x&hub.challenge=1 answered 403 'Verification failed' with no session, so the endpoint is public and still gated by its own token check.", status: "PASS", date: "2026-12-02" },
-  { id: "T31", name: "WhatsApp function runs the agent and stores the row", expected: "A Meta-format body is answered by the shared agent and stored with the masked sender.", observed: "Invoking whatsappWebhook returned 200 with processed 1 and stored ••••1234 with the agent's answer ('There is 1 overdue item.') and status 'reply_not_sent: credentials not configured'.", status: "PASS", date: "2026-12-02" },
   { id: "T32", name: "A repeated delivery is not stored twice", expected: "The same Meta message id arriving again stores no second row.", observed: "Re-sending the same message id returned 200 with processed 0 and the store still held exactly one row for it, so a Meta retry cannot duplicate the conversation.", status: "PASS", date: "2026-12-02" },
   { id: "T33", name: "SSO round trip through Auth0 OIDC", expected: "Continue with Auth0 SSO signs a test account in and returns to the app.", observed: "Tenant dev-4rojw181dv1yyb5j over OIDC; the test account completed the round trip and landed on the app on 2026-12-02.", status: "PASS", date: "2026-12-02" },
   { id: "T34", name: "GitHub CI and deploy webhook", expected: "The workflow runs on the private repository and its signed push reaches the app.", observed: "CI run #6 succeeded on 2026-12-02, and pushes to main are stored as deployment events (latest 2026-12-02 18:30Z).", status: "PASS", date: "2026-12-02" },
@@ -307,14 +303,14 @@ export const runbooks = [
     note: "Configured and verified: tenant dev-4rojw181dv1yyb5j over OIDC, round-trip sign-in with a test account succeeded 2026-12-02. Re-test after any Auth0 application change.",
   },
   {
-    title: "WhatsApp test channel",
+    title: "WhatsApp channel",
     steps: [
-      "Use an approved WhatsApp Business account and a dedicated test number - never a personal number.",
-      "In the Meta app, set the callback URL to https://monday-work-wise.base44.app/functions/whatsappWebhook, subscribe to the messages field, and use the same string as WHATSAPP_VERIFY_TOKEN.",
-      "Restrict the app to one approved test sender before sending anything.",
-      "Send exactly one approved test message and record the exact result.",
+      "Open Ask the agent as a registered app user and press Chat on WhatsApp; the activation code arrives already filled in.",
+      "Send that first message unedited so the chat links to that account, then ask one question and check the answer against the same question in the in-app chat.",
+      "Sign in as a member of one team and ask the same question: the answer must not mention another team's board, owner or item.",
+      "Sign out, or use a chat that was never linked, and confirm the agent does not answer.",
     ],
-    note: "The webhook at /functions/whatsappWebhook answers verification and processes inbound text today, exercised from the admin message console. Only the Meta business account and phone number are pending, so no message has been delivered to a phone yet.",
+    note: "Base44 manages the number, so there is no Meta app, webhook URL or secret to configure. A chat that was never linked to an account is not answered, and every linked answer reads with that account's team rules.",
   },
   {
     title: "GitHub repository, review and checks",
@@ -382,36 +378,11 @@ export const whatsappChannel = {
     ],
     note: "Read-only, like the in-app chat. The connect link is the only setup step in the app; a workspace policy can turn a channel off.",
   },
-  webhookUrl: "https://monday-work-wise.base44.app/functions/whatsappWebhook",
-  state:
-    "Optional alternative: a Meta-format endpoint kept for a business that wants to bring its own WhatsApp number. It is off until WHATSAPP_APP_SECRET is set: POST answers 503 and processes nothing, while GET verification still answers. It is a backend function because this app is invite-only, so every /api/* path answers 401 without a Base44 session while a function's own /functions/ URL is reachable anonymously. No Meta business account or phone number is attached, so no message has been delivered to a phone on this path.",
-  console:
-    "The admin-only message console builds a real Meta-format body, has the server sign it with WHATSAPP_APP_SECRET, posts it to the function URL from the page, and shows the stored row. While WHATSAPP_APP_SECRET is unset it is shown disabled with a one-line note, because the endpoint refuses unsigned calls.",
-  flow: [
-    "Meta verifies the webhook once with GET: hub.mode=subscribe and hub.verify_token must equal WHATSAPP_VERIFY_TOKEN, and the function echoes hub.challenge. Anything else answers 403.",
-    "An inbound message arrives as POST. The endpoint is off until WHATSAPP_APP_SECRET is set: without it POST answers 503 and nothing is processed. With it set, the exact raw body is hashed with HMAC-SHA256 and compared with X-Hub-Signature-256; a mismatch answers 401 and nothing is processed.",
-    "entry[].changes[].value.messages[] is parsed for type=text. Other message types are ignored rather than guessed at.",
-    "The text goes to the same read-only agent the in-app chat uses. There is no app session on this path, so the read uses the service-role client over the same bounded record set.",
-    "The reply is sent to graph.facebook.com/v21.0/{WHATSAPP_PHONE_NUMBER_ID}/messages with a bearer token, then one WhatsAppMessage row is stored: sender masked to the last 4 digits, inbound text, reply, status and received_at.",
-    "The function answers 200 to Meta even when a step fails, so a failure is stored on the row instead of being retried in a loop.",
-  ],
-  secrets: [
-    { name: "WHATSAPP_VERIFY_TOKEN", used: "Optional. Must equal hub.verify_token during the one-time GET verification." },
-    {
-      name: "WHATSAPP_APP_SECRET",
-      used: "Optional. Turns the endpoint on: without it POST answers 503; with it, it is the HMAC-SHA256 key for X-Hub-Signature-256.",
-    },
-    { name: "WHATSAPP_ACCESS_TOKEN", used: "Optional. Bearer token for the outbound Graph API send." },
-    { name: "WHATSAPP_PHONE_NUMBER_ID", used: "Optional. The phone number id used in the Graph API send URL." },
-  ],
-  errors: [
-    { case: "Verify token missing or wrong", behaviour: "GET answers 403, so Meta keeps the webhook unverified." },
-    { case: "App secret unset", behaviour: "POST answers 503 with a short message and stores nothing; GET verification still answers." },
-    { case: "Signature invalid or missing", behaviour: "POST answers 401 and stores nothing." },
-    { case: "No text message in the payload", behaviour: "Answers 200 with processed 0; nothing is stored." },
-    { case: "Agent unavailable or rate-limited", behaviour: "The agent's explicit failure text is stored as the reply; the webhook still answers 200." },
-    { case: "Outbound credentials unset", behaviour: "Status 'reply_not_sent: credentials not configured' is stored; the inbound text and the reply are kept." },
-    { case: "Graph API rejects the send", behaviour: "Status 'reply_failed: HTTP <code>' is stored. The token is never logged or stored." },
+  identity: [
+    "The channel is closed to anonymous senders: the agent's allow_anonymous_access is off, so only a chat linked to a registered app user is answered at all.",
+    "The link is made once, by the activation code from Chat on WhatsApp. After that first message the chat answers as that signed-in account, with the role that account already holds.",
+    "Every answer is read with that account's own client, so the team read rule decides the record set before a byte reaches the model: an admin reads every team, a member only the teams on their user record.",
+    "No chat path reads with the service role, so a linked chat can never see another team's work, and the portfolio briefs and the message log stay admin-only.",
   ],
   connect: [
     "Open Dashboard > Agents and select work_intelligence_assistant.",
@@ -420,14 +391,6 @@ export const whatsappChannel = {
     "Send that first message unedited. The activation code links the chat to the signed-in account, so every later answer is read with that account's rules.",
     "Transcripts of each conversation appear under the agent's Users tab in Dashboard > Agents, beside the channel summary.",
     "Each message costs 1 integration credit. Nothing is written back to monday.com and no one else is messaged.",
-  ],
-  legacyMetaConnect: [
-    "In Meta's developer console, create an app, add the WhatsApp product and open the API setup page for the test number.",
-    "Copy the test number's Phone Number ID and an access token, and set them as the app secrets WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN.",
-    "Set WHATSAPP_VERIFY_TOKEN to a random string, then in the app's WhatsApp > Configuration add the webhook URL above with that same token and subscribe to the messages field.",
-    "Set WHATSAPP_APP_SECRET from the Meta app's basic settings so X-Hub-Signature-256 is enforced on every delivery.",
-    "Send a WhatsApp message from an allowed test number; the reply appears in the app and the row shows status replied.",
-    "Before production: use a system-user token, move to the business number, and add an allowlist so only known numbers reach the agent.",
   ],
 };
 
@@ -483,7 +446,7 @@ export const demoScript = [
   },
   {
     step: "8. WhatsApp",
-    click: "Ask the agent, then Chat on WhatsApp; the optional webhook path is exercised from the message console under Integrations & operations.",
+    click: "Ask the agent, then Chat on WhatsApp; the first message links the chat to your signed-in account.",
     say: "WhatsApp is Base44's native agent channel: Base44 manages the number, and the first message carries the activation code that links the chat to the signed-in account. The older Meta webhook is an optional alternative for bringing your own number.",
     expect: "WhatsApp opens with the activation code filled in; on the optional path, a new row with the masked sender, the agent's answer and a status line.",
     ifFails: "On the optional path, read the status: 'credentials not configured' means the outbound send never ran; 401 means the signature did not match.",
@@ -509,7 +472,7 @@ export const manualActions = [
   { what: "Second app user (member role)", where: "App Users, invite an address you control", confirm: "Sign in as them: reads work, writes are refused." },
   { what: "SSO through Auth0", where: "Auth0 tenant plus Settings > Authentication", confirm: "Done 2026-12-02: a test account completed the round-trip sign-in." },
   { what: "WhatsApp channel", where: "Ask the agent, Chat on WhatsApp", confirm: "WhatsApp opens with the activation code; the first message links that chat to the signed-in account." },
-  { what: "Optional: bring your own Meta number", where: "Meta business account plus the WHATSAPP_* secrets", confirm: "One approved test message round trips from a phone on the webhook path." },
+  { what: "One linked WhatsApp chat answering from a member's own teams", where: "A phone with WhatsApp and a registered app user", confirm: "The first message links the chat, and the answer never names another team's board or owner." },
   { what: "GitHub repository connection", where: "Platform GitHub connection for the private EmergentTechGroup/monday-work-intelligence repo", confirm: "Done 2026-12-02: CI run #6 succeeded and deploy events arrive." },
   { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL (https://monday-work-wise.base44.app/functions/githubWebhook) and BASE44_WEBHOOK_SECRET", confirm: "Done: pushes to main appear under Recent deployments on Integrations & operations." },
   { what: "Publish the app", where: "Publish button in the editor", confirm: "Done: the published URL loads the same app." },
@@ -524,7 +487,7 @@ export const limitations = {
   credentials: [
     "MONDAY_API_TOKEN is set and the hourly sync runs with it. Repeat-sync idempotency is verified; Monday rate-limit behaviour is still unexercised.",
     "Auth0 OIDC is configured and a test round trip succeeded; re-test after any Auth0 application change.",
-    "The WhatsApp webhook is live and exercised from the admin console; the Meta business account and phone number are still pending, so no message has been delivered to a phone.",
+    "The native WhatsApp channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent.",
     "The private repository is connected and CI run #6 succeeded.",
   ],
   unfinished: [
@@ -546,6 +509,5 @@ export const risks = [
   { risk: "Model could repeat injected text from an item title", mitigation: "Records are framed as data, instructions forbid following them, and answers are constrained to a JSON schema with cited ids." },
   { risk: "Single-tenant read rule is broader than per-team", mitigation: "Stated explicitly in the access matrix and limitations; the fix is board membership in the read rule." },
   { risk: "Sync could store more than needed", mitigation: "Only normalized fields are persisted; no raw column JSON, no payloads in SyncRun." },
-  { risk: "The optional Meta webhook is public, so it stays off until its app secret is set", mitigation: "It fails closed: without WHATSAPP_APP_SECRET, POST answers 503 and processes nothing, while GET verification still answers. With the secret set every POST must carry a valid signature, and a sender allowlist belongs in place before the business number is attached. The native channel needs no secret at all." },
-  { risk: "The optional Meta webhook reads work items with the service-role client", mitigation: "A phone webhook has no app user to scope by, so the read is the same bounded record set the agent uses; on the native channel the chat is linked to the signed-in account, so the person's own read rule applies." },
+  { risk: "A WhatsApp chat is a second way in to the same work data", mitigation: "The channel is closed to anonymous senders: only a chat linked to a registered app user is answered, every answer is read with that account's team rules, and no chat path reads with the service role." },
 ];

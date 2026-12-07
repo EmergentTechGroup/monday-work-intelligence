@@ -4,8 +4,8 @@ export default function WhatsAppMessages({ messages = [] }) {
   if (!messages.length) {
     return (
       <p className="mt-3 text-sm text-muted-foreground">
-        No WhatsApp message has been received yet. Rows appear here only after a real delivery or a signed call from the
-        message console.
+        No WhatsApp message has been stored yet. The native channel keeps its own transcript under the agent in Dashboard
+        &gt; Agents.
       </p>
     );
   }

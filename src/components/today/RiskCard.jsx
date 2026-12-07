@@ -2,7 +2,7 @@ import { Info } from "lucide-react";
 import Sparkline from "@/components/today/Sparkline";
 
 const SCORE_EXPLANATION =
-  "Each open item counts once, at its highest risk: 3 for overdue, stuck or blocked, 1 for due within 3 days or no owner, times its priority (Critical 1.5, High 1.2, Medium 1, Low 0.8). That total is divided by the most the board could score (open items × 3 × 1.5) and scaled to 0-100. Done items in the last 14 days take up to 10 points off.";
+  "Each open item counts once, at its highest risk: 3 for overdue, stuck or blocked, 1 for due within 3 days or no owner, times its priority (Critical 1.5, High 1.2, Medium 1, Low 0.8). That total is divided by the most the board could score (open items × 3 × 1.5) and scaled to 0-100. Done items in the last 14 days take up to 10 points off. Bands: under 25 low, 25 to 50 elevated, above 50 high.";
 
 const TONES = {
   low: {
@@ -26,8 +26,8 @@ const TONES = {
 };
 
 const toneFor = (score) => {
-  if (score < 40) return TONES.low;
-  if (score <= 70) return TONES.elevated;
+  if (score < 25) return TONES.low;
+  if (score <= 50) return TONES.elevated;
   return TONES.high;
 };
 
