@@ -75,7 +75,7 @@ export const capabilityMatrix = [
   {
     area: "Scheduled workflows (hourly sync)",
     status: "Available and verified",
-    evidence: "The 'Hourly Monday Sync' workflow was created active with an hourly cron (America/New_York) and one step calling the app's own /api/sync-monday route. The route requires a signed-in admin, which the scheduled step satisfies as the workflow's creator.",
+    evidence: "The 'Monday Sync (every 15 min)' workflow was created active with a 15-minute cron (America/New_York) and one step calling the app's own /api/sync-monday route. The route requires a signed-in admin, which the scheduled step satisfies as the workflow's creator.",
   },
   {
     area: "SSO (Auth0 OIDC)",
@@ -241,7 +241,7 @@ export const features = [
   { id: "F08", priority: "P1", title: "Real outside API call (Open-Meteo)", acceptance: "Panel shows a real fetch with source, observed and fetched timestamps; a failure is isolated.", status: "PASS", evidence: "Live read returned 11C at Tokyo with observed 19:00 UTC and a separate fetched timestamp." },
   { id: "F09", priority: "P1", title: "Monday sync path with idempotent upsert", acceptance: "Repeat sync creates no duplicates; blocked state recorded when no token exists.", status: "PASS", evidence: "First live sync inserted 3 items; the immediate re-run recorded 0 inserted, 0 updated, 3 skipped and the store still held exactly 3 items with no duplicate external ids. The re-run was mislabelled 'partial' by an outcome bug (an all-skipped run was treated as a problem); fixed so an unchanged re-run reports success." },
   { id: "F10", priority: "P1", title: "Sync status and safe failure reporting", acceptance: "SyncRun rows show outcome, counts, sanitized category and summary.", status: "PASS", evidence: "Runs are recorded with outcome, counts, a sanitized category and a one-line summary: the pre-token attempt wrote blocked/not_configured, the 21:13 run wrote success with counts, and the 21:16 re-run recorded 0/0/3. The card is now rewritten from the same payload, so the service card cannot disagree with the run." },
-  { id: "F15", priority: "P1", title: "Hourly scheduled sync alongside the admin button", acceptance: "A scheduled workflow syncs hourly; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Hourly Monday Sync' was created active (cron 0 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
+  { id: "F15", priority: "P1", title: "Scheduled sync every 15 minutes alongside the admin button", acceptance: "A scheduled workflow syncs every 15 minutes; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Monday Sync (every 15 min)' was created active (cron */15 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
   { id: "F11", priority: "P2", title: "SSO (Auth0 OIDC)", acceptance: "Round-trip sign-in with a test account.", status: "PASS", evidence: "Auth0 tenant dev-4rojw181dv1yyb5j over OIDC; a test account completed the round-trip sign-in on 2026-12-02." },
   { id: "F12", priority: "P2", title: "WhatsApp agent channel", acceptance: "One inbound message over the agent path, answered in the same words as the in-app chat.", status: "NOT RUN", evidence: "The native channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent. The optional Meta webhook path at /functions/whatsappWebhook is exercised from the admin message console." },
   { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "PASS", evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected and CI run #6 succeeded on 2026-12-02; the workflow's signed webhook is storing deploy events." },
@@ -294,7 +294,7 @@ export const runbooks = [
       "Read the new SyncRun row: success / partial / failed / blocked, plus inserted, updated and skipped counts.",
       "Confirm the Overview badge switched to Live Monday.com data and that board names match the source.",
     ],
-    note: "The token is set and the first sync recorded success with 3 items. The 'Hourly Monday Sync' workflow now runs the same path at :00 each hour as the workflow's creator (an admin); the button remains the immediate refresh. If the token is revoked, the next run records a blocked row and the card says so instead of showing stale data.",
+    note: "The token is set and the first sync recorded success with 3 items. The 'Monday Sync (every 15 min)' workflow now runs the same path every 15 minutes as the workflow's creator (an admin); the button remains the immediate refresh. If the token is revoked, the next run records a blocked row and the card says so instead of showing stale data.",
   },
   {
     title: "SSO (Auth0 OIDC)",
@@ -338,12 +338,12 @@ export const ciWorkflowNote =
 export const deployWebhook = {
   url: "https://monday-work-wise.base44.app/functions/githubWebhook",
   reachable: "Live on the published app and receiving events: the workflow posts here on every push to main, and each accepted push is stored as a deployment event.",
-  header: "X-Webhook-Secret",
+  header: "X-Hub-Signature-256",
   secrets: [
     {
       name: "GITHUB_WEBHOOK_SECRET",
       where: "Base44 app secret",
-      used: "Compared with the X-Webhook-Secret header: mismatch answers 401, unset answers 503.",
+      used: "Key for the X-Hub-Signature-256 HMAC over the exact request body: a missing or wrong signature answers 401, an unset secret answers 503.",
     },
     {
       name: "BASE44_DEPLOY_WEBHOOK_URL",
@@ -353,7 +353,7 @@ export const deployWebhook = {
     {
       name: "BASE44_WEBHOOK_SECRET",
       where: "GitHub repository secret",
-      used: "Sent as X-Webhook-Secret and must equal GITHUB_WEBHOOK_SECRET. When either is unset the job skips.",
+      used: "Signs the request body; it must equal GITHUB_WEBHOOK_SECRET. When either is unset the job skips.",
     },
     {
       name: "ACCESS_REPORT_TOKEN",
@@ -363,11 +363,11 @@ export const deployWebhook = {
   ],
   steps: [
     "A pull request to main runs verify (npm ci, lint, build) and access-report, which posts one 'Access & merge policy report' comment and updates it on each push.",
-    "A push to main runs verify, then notify-base44 POSTs {repo, sha, actor, message} with the X-Webhook-Secret header.",
-    "The githubWebhook function compares that header with GITHUB_WEBHOOK_SECRET and answers 401 on a mismatch, 503 when the secret is unset.",
-    "A valid payload is stored as one DeploymentEvent (repo, sha, actor, message, received_at) and listed under Recent deployments on Integrations & operations.",
+    "A push to main runs verify, then notify-base44 POSTs {repo, sha, actor, message} with X-Hub-Signature-256 (an HMAC of the exact body, keyed with the shared secret) and X-GitHub-Delivery (run-<run id>-<attempt>).",
+    "The githubWebhook function recomputes that HMAC and answers 401 on a missing or wrong signature, 503 when the secret is unset, and 400 without a delivery id.",
+    "A delivery that already has a row answers 200 with duplicate:true and stores nothing; a new one is stored as one DeploymentEvent (delivery id, repo, sha, actor, message, received_at) and listed under Recent deployments on Integrations & operations.",
   ],
-  note: "It is a backend function because this app is invite-only: every /api/* path answers 401 without a Base44 session, while a function's own /functions/ URL is reachable anonymously. GitHub carries no session either, so the shared secret is the only gate. It accepts four short text fields, stores nothing else, and never echoes a header or token.",
+  note: "It is a backend function because this app is invite-only: every /api/* path answers 401 without a Base44 session, while a function's own /functions/ URL is reachable anonymously. GitHub carries no session either, so the signature over the body is the only gate. It accepts four short text fields, stores nothing else, and never echoes a header or token.",
 };
 
 export const whatsappChannel = {

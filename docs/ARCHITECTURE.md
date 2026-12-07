@@ -24,14 +24,14 @@ flowchart LR
   agent -->|read items| store
   fns -->|weather| meteo[Open-Meteo]
   fns -->|Run sync now| monday[Monday.com API<br/>GraphQL, read-only]
-  wf[Hourly Monday Sync<br/>cron */15 * * * *, America/New_York] -->|POST| route[/api/sync-monday<br/>admin required/]
+  wf[Monday Sync (every 15 min)<br/>cron */15 * * * *, America/New_York] -->|POST| route[/api/sync-monday<br/>admin required/]
   route -->|GraphQL| monday
   route -->|upsert| store
   meta([Meta Cloud API]) -->|GET verify / POST message| wa[whatsappWebhook<br/>HMAC check]
   wa -->|question| agent
   wa -->|WhatsAppMessage| store
   wa -.->|Graph API reply| meta
-  gh[GitHub<br/>repo + Actions] -->|X-Webhook-Secret| ghfn[githubWebhook<br/>shared secret]
+  gh[GitHub<br/>repo + Actions] -->|X-Hub-Signature-256| ghfn[githubWebhook<br/>HMAC + delivery id]
   ghfn -->|DeploymentEvent| store
   gh -.->|Base44 Builder App syncs code| web
 ```
@@ -96,9 +96,9 @@ sequenceDiagram
 | Non-destructive | The sync never deletes local rows; an empty or failed read leaves existing data untouched |
 | Bounded | Up to 25 boards, 100 items per page, 10 pages per board |
 | Observable | Every attempt writes a `SyncRun` (outcome, counts, error category, sanitized summary) and refreshes the Monday card in `IntegrationHealth` |
-| Schedule | Workflow `Hourly Monday Sync`, cron `*/15 * * * *` in `America/New_York` with no end date, calls the server route; the admin **Run sync now** and **Refresh data** buttons run the same code |
+| Schedule | Workflow `Monday Sync (every 15 min)`, cron `*/15 * * * *` in `America/New_York` with no end date, calls the server route; the admin **Run sync now** and **Refresh data** buttons run the same code |
 
-**Fresh data.** One scheduled workflow is the only thing that syncs: `Hourly Monday Sync` runs every 15 minutes in `America/New_York` and posts to `/api/sync-monday`. An admin can press **Refresh data** on Today to run the same sync immediately; it is disabled while a run is in flight and shows the result. Nothing starts a sync when a page opens, mounts or loads a route: every page only reads stored `WorkItem`, `Board` and `SyncRun` rows, so the headline stays stable until the next scheduled run or an admin refresh.
+**Fresh data.** One scheduled workflow is the only thing that syncs: `Monday Sync (every 15 min)` runs every 15 minutes in `America/New_York` and posts to `/api/sync-monday`. An admin can press **Refresh data** on Today to run the same sync immediately; it is disabled while a run is in flight and shows the result. Nothing starts a sync when a page opens, mounts or loads a route: every page only reads stored `WorkItem`, `Board` and `SyncRun` rows, so the headline stays stable until the next scheduled run or an admin refresh.
 
 ## AI agent
 
@@ -160,7 +160,7 @@ The Base44 Builder GitHub App syncs the app's code to the private repository. `.
 | --- | --- | --- |
 | Lint and build | PR and push | `npm ci`, `npm run lint` (non-blocking), `npm run build` (blocking) |
 | Access and merge policy report | PR only | `github-script` posts or updates one PR comment listing collaborators and permissions, branch protection on `main`, rulesets, and reviewers on the PR. On this account plan the protection and rulesets APIs return 403 for a private repository and the report says not available on this plan |
-| Notify Base44 of the deploy | Push to `main` | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Webhook-Secret`; skips with a log line when the secret is unset; fails the job on a non-2xx response |
+| Notify Base44 of the deploy | Push to `main` | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Hub-Signature-256` (HMAC-SHA256 of the exact body) and `X-GitHub-Delivery`; skips with a log line when the secret is unset; fails the job on a non-2xx response |
 
 ```mermaid
 sequenceDiagram
@@ -171,8 +171,8 @@ sequenceDiagram
   participant U as Operations page
   D->>C: push event triggers ci.yml
   Note over C: The notify job has no needs: dependency,<br/>so it runs alongside Lint and build.
-  C->>F: POST JSON with X-Webhook-Secret (repo secret BASE44_WEBHOOK_SECRET)
-  Note over F: Constant-time compare with GITHUB_WEBHOOK_SECRET.<br/>Unset = 503. Mismatch = 401. Bad JSON or missing repo/sha = 400.
+  C->>F: POST JSON signed with X-Hub-Signature-256 (repo secret BASE44_WEBHOOK_SECRET)
+  Note over F: HMAC-SHA256 of the raw body keyed with GITHUB_WEBHOOK_SECRET, compared in constant time.<br/>Unset = 503. Missing or wrong signature = 401. No delivery id, bad JSON or missing repo/sha = 400.<br/>A delivery id already stored = 200 with duplicate true.
   F->>E: Create row; fields clipped (message 500 chars)
   F-->>C: 200 { ok: true, id }
   U->>E: Recent deployments lists the latest 5 by received_at

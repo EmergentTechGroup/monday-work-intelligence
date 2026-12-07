@@ -29,7 +29,7 @@ export const appSummary = {
 };
 
 export const freshData =
-  "Fresh data: one scheduled workflow is the only thing that syncs. Hourly Monday Sync runs every 15 minutes in America/New_York with no end date and posts to the app's own sync route. An admin can press Refresh data on Today to run the same sync immediately; it is disabled while a run is in flight and shows the result. Nothing starts a sync when a page opens, mounts or loads a route: every page only reads stored WorkItem, Board and SyncRun rows, so the headline stays stable until the next scheduled run or an admin refresh.";
+  "Fresh data: one scheduled workflow is the only thing that syncs. Monday Sync (every 15 min) runs every 15 minutes in America/New_York with no end date and posts to the app's own sync route. An admin can press Refresh data on Today to run the same sync immediately; it is disabled while a run is in flight and shows the result. Nothing starts a sync when a page opens, mounts or loads a route: every page only reads stored WorkItem, Board and SyncRun rows, so the headline stays stable until the next scheduled run or an admin refresh.";
 
 export const attentionRules = {
   intro:
@@ -183,11 +183,11 @@ export const apiCallsNote =
 
 export const secretRows = [
   { name: "MONDAY_API_TOKEN", purpose: "Read-only monday.com sync.", read: "Sync server function only." },
-  { name: "WHATSAPP_VERIFY_TOKEN", purpose: "Optional alternative path: matches hub.verify_token during Meta's one-time webhook check.", read: "whatsappWebhook function." },
-  { name: "WHATSAPP_APP_SECRET", purpose: "Optional: turns the Meta-format endpoint on. While it is unset, POST answers 503 and processes nothing; with it, it is the X-Hub-Signature-256 key.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_VERIFY_TOKEN", purpose: "Optional alternative path: matches hub.verify_token during Meta's one-time webhook check. The endpoint answers 503 until this and the app secret are both set.", read: "whatsappWebhook function." },
+  { name: "WHATSAPP_APP_SECRET", purpose: "Optional: the X-Hub-Signature-256 key. The Meta-format endpoint answers 503 and processes nothing until this and the verify token are both set.", read: "whatsappWebhook function." },
   { name: "WHATSAPP_ACCESS_TOKEN", purpose: "Optional alternative path: bearer token for the outbound reply.", read: "whatsappWebhook function." },
   { name: "WHATSAPP_PHONE_NUMBER_ID", purpose: "Optional alternative path: phone number id used in the send URL.", read: "whatsappWebhook function." },
-  { name: "GITHUB_WEBHOOK_SECRET", purpose: "Compared with the X-Webhook-Secret header on deploy events.", read: "githubWebhook function." },
+  { name: "GITHUB_WEBHOOK_SECRET", purpose: "Key for the X-Hub-Signature-256 HMAC over the deploy body; a missing or wrong signature is refused.", read: "githubWebhook function." },
   { name: "sso_client_id, sso_client_secret, sso_discovery_url, sso_scope", purpose: "Auth0 OIDC sign-in, managed in Settings > Authentication.", read: "Platform sign-in only; never app code." },
 ];
 
