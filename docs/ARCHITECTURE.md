@@ -134,7 +134,7 @@ The Base44 Builder GitHub App syncs the app's code to the private repository. `.
 | --- | --- | --- |
 | Lint and build | PR and push | `npm ci`, `npm run lint` (non-blocking), `npm run build` (blocking) |
 | Access and merge policy report | PR only | `github-script` posts or updates one PR comment listing collaborators and permissions, branch protection on `main`, rulesets, and reviewers on the PR. On this account plan the protection and rulesets APIs return 403 for a private repository and the report says not available on this plan |
-| Notify Base44 of the deploy | Push to `main` | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Hub-Signature-256` (HMAC-SHA256 of the exact body) and `X-GitHub-Delivery`; skips with a log line when the secret is unset; fails the job on a non-2xx response |
+| Notify Base44 of the deploy | Push to `main`, after Lint and build passes (`needs: [verify]`) | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Hub-Signature-256` (HMAC-SHA256 of the exact body) and `X-GitHub-Delivery` (`<run_id>-<run_attempt>`); `curl --retry 3 --retry-all-errors` (5 s apart, 20 s cap per attempt) reuses the same delivery id, so a replay is answered as a duplicate. The dedupe is check-then-insert on `delivery_id`, not a unique key, so two concurrent identical deliveries could both be stored. Skips with a log line when the secret is unset; fails the job when the response is still non-2xx after the retries |
 
 ```mermaid
 sequenceDiagram
@@ -144,7 +144,7 @@ sequenceDiagram
   participant E as DeploymentEvent
   participant U as Operations page
   D->>C: push event triggers ci.yml
-  Note over C: The notify job has no needs: dependency,<br/>so it runs alongside Lint and build.
+  Note over C: The notify job declares needs: [verify],<br/>so it runs only after Lint and build passes.
   C->>F: POST JSON signed with X-Hub-Signature-256 (repo secret BASE44_WEBHOOK_SECRET)
   Note over F: HMAC-SHA256 of the raw body keyed with GITHUB_WEBHOOK_SECRET, compared in constant time.<br/>Unset = 503. Missing or wrong signature = 401. No delivery id, bad JSON or missing repo/sha = 400.<br/>A delivery id already stored = 200 with duplicate true.
   F->>E: Create row; fields clipped (message 500 chars)
@@ -194,7 +194,7 @@ All entities except `User` declare the same access rule: read for admin and user
 | GitHub webhook: wrong method, unset secret, wrong or missing secret, bad body | `githubWebhook` | 405, 503, 401, 400 respectively; nothing stored on any of them |
 | Unlinked WhatsApp chat | Agent channel | Not answered: anonymous access is off, so only a chat linked to a registered app user is served |
 | Server error (5xx) | error-capture middleware | Recorded as an alert for the app owner with secret values scrubbed; 4xx responses are not recorded |
-| CI notify without secret or on non-2xx | notify job | Skips with a log line when the secret is unset; fails the job on a non-2xx response |
+| CI notify without secret or on non-2xx | notify job | Skips with a log line when the secret is unset; retries up to 3 times with the same delivery id, then fails the job if the response is still non-2xx |
 | Access report on a plan without the API | access-report job | 403 or 404 reported as not available on this plan; collaborators still listed |
 
 ## Secrets inventory
