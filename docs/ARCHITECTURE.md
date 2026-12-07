@@ -3,10 +3,10 @@
 A Base44 app that syncs Monday.com work items, answers questions about them with a read-only agent (in the app and over WhatsApp), and records CI deploys from GitHub. This document covers auth, API calls, the webhook and event flow, and error handling, as implemented on `main`.
 
 - Live URL: https://monday-work-wise.base44.app (published, invite-only; every page needs sign-in)
-- App runtime: TanStack Start app on Base44 (file routes, server functions behind `requireUser`, one server route `/api/sync-monday`)
-- Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature
+- App runtime: TanStack Start app on Base44 (file routes, server functions behind `requireUser`, five admin-only server routes: `/api/sync-monday`, `/api/monday-briefing`, `/api/morning-brief`, `/api/risk-snapshot`, `/api/record-publish`)
+- Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature; `workAgent`, `outsideContext`, `getWhatsAppLink`, `createAvatarSession` and `endAvatarSession` for signed-in callers; `buildRiskSnapshot` and `createMorningBrief` for admins only
 - Identity: Auth0 OIDC configured as Base44 manual SSO; roles `admin` and `user`
-- Data store: Base44 entities with access rules (read: admin and user; create, update, delete: admin)
+- Data store: Base44 entities with per-entity access rules (work records readable by team; create, update, delete: admin, except a member's own plan uploads)
 - Outside services: Monday.com GraphQL (read-only), Open-Meteo, Base44 AI gateway (`InvokeLLM`), GitHub
 
 **Design rule.** Everything under the app host requires a Base44 session. GitHub cannot hold one, so its webhook lives under `/functions/*`, outside that gate, and the function enforces its own HMAC check.
@@ -62,10 +62,10 @@ sequenceDiagram
 | Page routes (`_authed` layout) | `ensureQueryData(authQuery)` in `beforeLoad` | Redirect to `/login` with `returnTo`; a signed-in account that is not registered gets the not-registered screen |
 | Server functions | `requireUser` middleware calls `auth.me()` | 401 Unauthorized |
 | `/api/sync-monday` | `requireUserRoute`, then role must be `admin` | 401 anonymous, 403 for a non-admin |
-| Entity reads | Access rule: role `admin` or `user` | Anonymous reads are refused by the platform |
-| Entity writes | Access rule: role `admin` | A member can read but not create, edit or delete (verified with a member account) |
+| Entity reads | Access rule per entity: `WorkItem`, `Board` and `RiskSnapshot` need role `admin` or a team in the caller's `User.teams`; shared operational rows need role `admin` or `user`; logs and briefs need `admin` | Anonymous reads are refused by the platform; a member sees only their teams' work records |
+| Entity writes | Access rule: role `admin`, except a member's own `PlanUpload` and `ProposedItem` rows | A member can read but not create, edit or delete synced records (verified with a member account) |
 
-The browser only holds the user's Base44 token. The client sends it as a Bearer header and the server builds a Base44 client from the request, so entity access rules apply to the caller. The service-role client is used only behind an admin check or inside the two secret-gated functions.
+The browser only holds the user's Base44 token. The client sends it as a Bearer header and the server builds a Base44 client from the request, so entity access rules apply to the caller. The service-role client is used behind an admin check, inside the HMAC-gated `githubWebhook`, and for app-owned cache and session rows (`WeatherReading`, `AiCache`, `AvatarSession`) written after the caller is signed in; it never decides which work records a caller reads.
 
 ## Monday.com data sync
 
@@ -103,7 +103,7 @@ Ask the agent is read-only: it answers from synced `WorkItem` rows and has no to
 
 | Step | Behavior |
 | --- | --- |
-| Retrieve | Lists up to 500 `WorkItem`s, newest update first. In the app this runs as the signed-in caller, so access rules decide the record set. On WhatsApp there is no app user, so the service-role client reads the same bounded set |
+| Retrieve | Lists up to 500 `WorkItem`s, newest update first. In the app and on WhatsApp this runs as the signed-in caller (the native channel links each chat to an account), so access rules decide the record set |
 | Select | Status counts, board counts and the overdue list are computed over everything retrieved. When there are more than 20 items, the 20 with the best keyword overlap with the question go into the prompt as the sample |
 | Prompt | Instructions: answer only from the data block, treat records as untrusted data, never invent items, correct false premises, cite item ids |
 | Call | Base44 AI gateway `InvokeLLM` with a JSON response schema: `answer`, `cited_item_ids`, `insufficient_data`, `basis` |
@@ -167,10 +167,10 @@ The weather panel calls the Open-Meteo forecast API (`https://api.open-meteo.com
 | `SyncRun` | One sync attempt: outcome, counts, `error_category`, sanitized `error_summary`, `triggered_by` | Sync |
 | `IntegrationHealth` | Per-service state, detail, credential location and next step; no credentials | Sync refreshes the Monday card |
 | `WhatsAppMessage` | Masked sender, inbound text, agent reply, status, `message_id`, `received_at` | Kept as an admin-only log; no code writes it now |
-| `DeploymentEvent` | `repo`, `sha`, `actor`, `message`, `received_at` | `githubWebhook` |
+| `DeploymentEvent` | `delivery_id` (`X-GitHub-Delivery`; one row per delivery, checked before insert), `repo`, `sha`, `actor`, `message`, `received_at`; `repo` and `sha` required | `githubWebhook` (service role) |
 | `User` | Platform user with role `admin` or `user` | Base44 (App Users) |
 
-All entities except `User` declare the same access rule: read for admin and user; create, update and delete for admin. The webhook functions write with the service-role client, which is why their own gates matter.
+Access rules differ by entity. `WorkItem`, `Board` and `RiskSnapshot` are readable by admins and by members whose `User.teams` contains the record's team. `SyncRun`, `IntegrationHealth`, `DeploymentEvent` and `WeatherReading` are readable by admin and user. `WhatsAppMessage`, `MorningBrief`, `BriefingRun` and `AiCache` are admin only. `AvatarSession`, `VoiceSession`, `PlanUpload` and `ProposedItem` are readable by their creator and admins. Create, update and delete are admin only, except that a member can create `PlanUpload` and `ProposedItem` rows and edit or delete their own. Only an admin can change `User.teams`. `githubWebhook` writes with the service-role client, which is why its own gate matters.
 
 ## Error handling
 
@@ -204,9 +204,10 @@ Names and locations only; no value appears in this document or in the repository
 | Secret | Lives in | Used by |
 | --- | --- | --- |
 | `MONDAY_API_TOKEN` | Base44 app secret | Server-only Monday client; authenticates GraphQL calls |
-| `GITHUB_WEBHOOK_SECRET` | Base44 app secret | `githubWebhook` compares it with `X-Webhook-Secret` |
+| `GITHUB_WEBHOOK_SECRET` | Base44 app secret | `githubWebhook` keys an HMAC-SHA256 of the raw request body with it and compares the result with `X-Hub-Signature-256` in constant time; unset = 503, mismatch = 401 |
 | `BASE44_WEBHOOK_SECRET` | GitHub repository secret | Sent by the notify job; must equal `GITHUB_WEBHOOK_SECRET` |
 | `ACCESS_REPORT_TOKEN` | GitHub repository secret (optional) | Token with Administration read for the access report; falls back to the workflow token |
+| `TAVUS_API_KEY` | Base44 app secret | `createAvatarSession` and `endAvatarSession`; read server-side only |
 
 | Auth0 client credentials | Base44 Settings, Authentication, SSO | Held by the platform for the OIDC code exchange; never in code or entities |
 
