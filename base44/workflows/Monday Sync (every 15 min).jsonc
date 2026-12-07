@@ -1,9 +1,9 @@
 {
-  "name": "Hourly Monday Sync",
+  "name": "Monday Sync (every 15 min)",
   "definition": {
     "document": {
       "dsl": "1.0.0",
-      "name": "hourly_monday_sync",
+      "name": "monday_sync_every_15_min",
       "version": "1.0",
       "namespace": "base44"
     },

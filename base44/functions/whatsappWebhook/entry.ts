@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
+import { secrets } from "base44:runtime";
 import {
   extractTextMessages,
   maskNumber,
@@ -13,20 +14,33 @@ import { runWorkAgent } from "../../shared/workAgent.js";
  *
  * A backend function because this app is invite-only: /api/* answers 401 without a Base44 session,
  * and Meta cannot send one. The function's own URL (/functions/whatsappWebhook) is reachable
- * anonymously, so the platform-level checks here are the gate: GET echoes hub.challenge only for
- * the configured verify token, and POST is off (503, nothing processed) until WHATSAPP_APP_SECRET
- * is set, then requires a valid X-Hub-Signature-256. The reply is stored even when the outbound
- * credentials are missing, so nothing is lost.
+ * anonymously, so the platform-level checks here are the gate. The endpoint is off (503, nothing
+ * read, stored or answered) until both WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET exist; with
+ * them, GET echoes hub.challenge only for the configured verify token and POST requires a valid
+ * X-Hub-Signature-256. The reply is stored even when the outbound credentials are missing, so
+ * nothing is lost. Every secret is read through the platform secrets runtime.
  */
 const readConfig = () => ({
-  verifyToken: Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "",
-  appSecret: Deno.env.get("WHATSAPP_APP_SECRET") || "",
-  accessToken: Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "",
-  phoneNumberId: Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "",
+  verifyToken: secrets.get("WHATSAPP_VERIFY_TOKEN") || "",
+  appSecret: secrets.get("WHATSAPP_APP_SECRET") || "",
+  accessToken: secrets.get("WHATSAPP_ACCESS_TOKEN") || "",
+  phoneNumberId: secrets.get("WHATSAPP_PHONE_NUMBER_ID") || "",
 });
 
 export default async function (req: Request): Promise<Response> {
   const config = readConfig();
+
+  // Fail closed on both credentials: without the verify token the handshake cannot be proven and
+  // without the app secret no body can be, so the endpoint does nothing at all until both are set.
+  if (!config.verifyToken || !config.appSecret) {
+    return Response.json(
+      {
+        ok: false,
+        error: "This endpoint is off until WHATSAPP_VERIFY_TOKEN and WHATSAPP_APP_SECRET are set.",
+      },
+      { status: 503 },
+    );
+  }
 
   if (req.method === "GET") {
     const url = new URL(req.url);
@@ -43,15 +57,7 @@ export default async function (req: Request): Promise<Response> {
     return Response.json({ ok: false, error: "Use GET (verification) or POST (messages)." }, { status: 405 });
   }
 
-  // Fail closed: without the app secret there is no way to prove the caller is Meta,
-  // so the endpoint processes nothing instead of accepting unsigned bodies.
-  if (!config.appSecret) {
-    return Response.json(
-      { ok: false, error: "This endpoint is off until WHATSAPP_APP_SECRET is set." },
-      { status: 503 },
-    );
-  }
-
+  // Both secrets are known to be set by the gate above; the signature is what proves the caller is Meta.
   const raw = await req.text();
   const valid = await verifySignature(config.appSecret, raw, req.headers.get("x-hub-signature-256"));
   if (!valid) {

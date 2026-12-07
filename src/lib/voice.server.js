@@ -23,16 +23,34 @@ const AGENT_INSTRUCTIONS = [
   "If the caller is not signed in, say they need to sign in to the app first.",
 ].join(" ");
 
-export function startVoiceCall({ base44, sdp }) {
-  return base44.asServiceRole.voice.createSession({
+export async function startVoiceCall({ base44, sdp, userId }) {
+  const session = await base44.asServiceRole.voice.createSession({
     sdp,
     mcpProfileId: VOICE_PROFILE_ID,
     voice: VOICE,
     voiceInstructions: VOICE_INSTRUCTIONS,
     agentInstructions: AGENT_INSTRUCTIONS,
   });
+
+  // The owner is recorded server-side when the call starts. Ending a call reads it back, so a
+  // signed-in person can never end another person's call by supplying its id.
+  await base44.asServiceRole.entities.VoiceSession.create({
+    user_id: userId,
+    session_id: session.sessionId,
+    started_at: new Date().toISOString(),
+  });
+
+  return session;
 }
 
-export function endVoiceCall({ base44, sessionId }) {
-  return base44.asServiceRole.voice.endSession(sessionId);
+/** Ends the call only when the stored owner matches; { ended: false } means it was not theirs. */
+export async function endVoiceCall({ base44, sessionId, userId }) {
+  const asAdmin = base44.asServiceRole;
+  const found = await asAdmin.entities.VoiceSession.filter({ user_id: userId, session_id: sessionId }, { limit: 1 });
+  const owned = Array.isArray(found) ? found : found?.items || [];
+  if (!owned.length) return { ended: false };
+
+  await asAdmin.voice.endSession(sessionId);
+  await asAdmin.entities.VoiceSession.update(owned[0].id, { ended_at: new Date().toISOString() });
+  return { ended: true };
 }

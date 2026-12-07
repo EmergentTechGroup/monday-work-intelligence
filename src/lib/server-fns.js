@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { hasMondayToken, readWeather, syncMondayBoards } from "@/lib/integrations.server";
@@ -102,7 +103,7 @@ export const startVoiceSession = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ sdp: z.string().min(1).max(20000) }))
   .handler(async ({ data, context }) => {
-    const session = await startVoiceCall({ base44: context.getBase44(), sdp: data.sdp });
+    const session = await startVoiceCall({ base44: context.getBase44(), sdp: data.sdp, userId: context.user.id });
     return { sessionId: session.sessionId, sdp: session.sdp, expiresAt: session.expiresAt };
   });
 
@@ -110,7 +111,15 @@ export const endVoiceSession = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ sessionId: z.string().min(1).max(200) }))
   .handler(async ({ data, context }) => {
-    await endVoiceCall({ base44: context.getBase44(), sessionId: data.sessionId });
+    const result = await endVoiceCall({
+      base44: context.getBase44(),
+      sessionId: data.sessionId,
+      userId: context.user.id,
+    });
+    if (!result.ended) {
+      setResponseStatus(403);
+      throw Object.assign(new Error("That voice session is not yours to end."), { status: 403 });
+    }
     return { ok: true };
   });
 

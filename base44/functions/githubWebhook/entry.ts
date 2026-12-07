@@ -1,13 +1,18 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
+import { secrets } from "base44:runtime";
 
 /**
  * Deploy notifications from the GitHub CI workflow.
  *
  * A backend function on purpose: this app is invite-only, so every /api/* route on the app host
  * answers 401 without a Base44 session, while a function's own URL (/functions/<name>) does not.
- * GitHub carries no app session either, so the shared secret in X-Webhook-Secret is the only gate:
- * a mismatch is 401, and an unset secret refuses the call entirely (503). The payload is four short
- * text fields; nothing else is accepted or stored.
+ * GitHub carries no app session either, so authentication is GitHub's own scheme: the
+ * X-Hub-Signature-256 header must be the HMAC-SHA256 of the exact raw body, keyed with
+ * GITHUB_WEBHOOK_SECRET. An unset secret refuses the call entirely (503), a missing or wrong
+ * signature is 401. The payload is four short text fields; nothing else is accepted or stored.
+ *
+ * X-GitHub-Delivery is the delivery id, stored on the row: a delivery that already has a row is
+ * answered with 200 and duplicate:true instead of writing a second one.
  */
 const clip = (value: unknown, max: number) =>
   String(value ?? "")
@@ -15,10 +20,29 @@ const clip = (value: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
-const sameSecret = (given: string, expected: string) => {
-  if (!given || !expected || given.length !== expected.length) return false;
+const toHex = (buffer: ArrayBuffer) =>
+  Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+/** sha256=<hex> over the exact raw body, the way GitHub signs a delivery. */
+async function signBody(secret: string, rawBody: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
+  return `sha256=${toHex(mac)}`;
+}
+
+/** Length-independent, constant-time comparison of the two digests. */
+const sameDigest = (given: string, expected: string) => {
+  if (!given || given.length !== expected.length) return false;
   let diff = 0;
-  for (let i = 0; i < given.length; i += 1) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  for (let i = 0; i < expected.length; i += 1) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0;
 };
 
@@ -27,20 +51,29 @@ export default async function (req: Request): Promise<Response> {
     return Response.json({ ok: false, error: "Use POST." }, { status: 405 });
   }
 
-  const expected = Deno.env.get("GITHUB_WEBHOOK_SECRET") || "";
+  const expected = secrets.get("GITHUB_WEBHOOK_SECRET") || "";
   if (!expected) {
     return Response.json(
       { ok: false, error: "GITHUB_WEBHOOK_SECRET is not configured on the server." },
       { status: 503 },
     );
   }
-  if (!sameSecret(req.headers.get("x-webhook-secret") || "", expected)) {
-    return Response.json({ ok: false, error: "Invalid webhook secret." }, { status: 401 });
+
+  const raw = await req.text();
+  const signature = req.headers.get("x-hub-signature-256") || "";
+  const wanted = await signBody(expected, raw);
+  if (!sameDigest(signature, wanted)) {
+    return Response.json({ ok: false, error: "Invalid signature." }, { status: 401 });
+  }
+
+  const deliveryId = clip(req.headers.get("x-github-delivery"), 100);
+  if (!deliveryId) {
+    return Response.json({ ok: false, error: "X-GitHub-Delivery header is required." }, { status: 400 });
   }
 
   let body: any;
   try {
-    body = await req.json();
+    body = JSON.parse(raw);
   } catch {
     return Response.json({ ok: false, error: "Body must be JSON." }, { status: 400 });
   }
@@ -52,7 +85,17 @@ export default async function (req: Request): Promise<Response> {
   }
 
   const base44 = createClientFromRequest(req);
-  const event = await base44.asServiceRole.entities.DeploymentEvent.create({
+  const asAdmin = base44.asServiceRole;
+
+  // One row per delivery: GitHub retries a failed delivery, and a retry must not double-count.
+  const existing = await asAdmin.entities.DeploymentEvent.filter({ delivery_id: deliveryId }, { limit: 1 });
+  const existingRows = Array.isArray(existing) ? existing : existing?.items || [];
+  if (existingRows.length) {
+    return Response.json({ ok: true, duplicate: true, id: existingRows[0].id });
+  }
+
+  const event = await asAdmin.entities.DeploymentEvent.create({
+    delivery_id: deliveryId,
     repo,
     sha,
     actor: clip(body?.actor, 120),
@@ -60,5 +103,5 @@ export default async function (req: Request): Promise<Response> {
     received_at: new Date().toISOString(),
   });
 
-  return Response.json({ ok: true, id: event.id });
+  return Response.json({ ok: true, duplicate: false, id: event.id });
 }

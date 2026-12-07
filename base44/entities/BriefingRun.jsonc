@@ -1,7 +1,7 @@
 {
   "type": "object",
   "name": "BriefingRun",
-  "description": "One Monday briefing send: the headline it carried, one result per recipient, and the exact subject and body that went out.",
+  "description": "One Monday briefing send: the headline it carried, one result per recipient, and the exact subject and body that went out. Admin-only in every direction, because it holds recipient addresses and the sent email text.",
   "properties": {
     "sent_at": {
       "type": "string",
@@ -80,18 +80,9 @@
   ],
   "rls": {
     "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "create": {
       "user_condition": {

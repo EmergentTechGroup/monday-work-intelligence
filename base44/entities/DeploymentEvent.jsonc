@@ -1,8 +1,12 @@
 {
   "type": "object",
   "name": "DeploymentEvent",
-  "description": "One deploy notification received from the GitHub CI workflow. Stores only the repo, commit, actor and message the workflow sent - never a secret or a token.",
+  "description": "One deploy notification received from the GitHub CI workflow. Stores only the delivery id, repo, commit, actor and message the workflow sent - never a secret or a token.",
   "properties": {
+    "delivery_id": {
+      "type": "string",
+      "description": "GitHub delivery id (X-GitHub-Delivery), unique per delivery: a delivery that already has a row is not stored a second time"
+    },
     "repo": {
       "type": "string",
       "description": "owner/name of the repository that pushed"

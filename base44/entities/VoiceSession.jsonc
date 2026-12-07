@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "name": "VoiceSession",
+  "description": "One voice assistant call a signed-in person started: who owns it and when it ended. The stored owner is what lets the server refuse to end someone else's call. Holds no audio, transcript or credential.",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "App user who started the call; the end check reads it"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Voice session id issued when the call started"
+    },
+    "started_at": {
+      "type": "string",
+      "description": "ISO timestamp of when the call started"
+    },
+    "ended_at": {
+      "type": "string",
+      "description": "Set when the person ends the call"
+    }
+  },
+  "required": [
+    "user_id",
+    "session_id",
+    "started_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

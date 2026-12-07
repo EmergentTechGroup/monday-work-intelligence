@@ -1,11 +1,11 @@
 {
   "type": "object",
   "name": "WhatsAppMessage",
-  "description": "One inbound WhatsApp text message and the agent reply produced for it. The sender is stored masked to the last four digits; no full phone number, token or raw Meta payload is kept.",
+  "description": "One inbound WhatsApp text message and the agent reply produced for it. The sender is stored masked to the last four digits; no full phone number, token or raw Meta payload is kept. Admin-only in every direction, because it holds message text.",
   "properties": {
     "wa_from": {
       "type": "string",
-      "description": "Sender number masked to the last 4 digits, e.g. \u2022\u2022\u2022\u20221234"
+      "description": "Sender number masked to the last 4 digits, for example ****1234"
     },
     "inbound_text": {
       "type": "string",
@@ -17,7 +17,7 @@
     },
     "status": {
       "type": "string",
-      "description": "replied \u00b7 reply_failed: <detail> \u00b7 reply_not_sent: credentials not configured"
+      "description": "replied / reply_failed: <detail> / reply_not_sent: credentials not configured"
     },
     "received_at": {
       "type": "string",
@@ -35,18 +35,9 @@
   ],
   "rls": {
     "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "create": {
       "user_condition": {

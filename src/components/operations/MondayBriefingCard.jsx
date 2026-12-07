@@ -13,8 +13,10 @@ export default function MondayBriefingCard({ isAdmin }) {
   const [pending, setPending] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
 
+  // The run log holds recipient addresses and the sent email, so its access rules are admin-only.
   const { data: last, isLoading } = useQuery({
     queryKey: ["briefing-runs", "latest"],
+    enabled: Boolean(isAdmin),
     queryFn: async () => {
       const page = await base44.entities.BriefingRun.list({ limit: 1, sort: "-sent_at" });
       return page?.items?.[0] ?? null;
@@ -36,6 +38,18 @@ export default function MondayBriefingCard({ isAdmin }) {
   };
 
   const results = Array.isArray(last?.results) ? last.results : [];
+
+  if (!isAdmin) {
+    return (
+      <section className="rounded-lg border border-border bg-card p-4">
+        <h2 className="text-sm font-semibold">Monday briefing</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          Every Monday at 8:00 America/New_York the headline and the top five items go by email to admins. The run log,
+          the per-recipient results and the sent email are admin-only.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="rounded-lg border border-border bg-card p-4">

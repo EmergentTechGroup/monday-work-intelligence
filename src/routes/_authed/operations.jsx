@@ -72,8 +72,10 @@ function OperationsPage() {
     },
   });
 
+  // The message store is admin-only in its access rules, so only an admin reads it.
   const messagesQuery = useQuery({
     queryKey: ["whatsapp-messages"],
+    enabled: isAdmin,
     queryFn: async () => {
       const page = await base44.entities.WhatsAppMessage.list({ limit: 5, sort: "-received_at" });
       return page?.items ?? [];

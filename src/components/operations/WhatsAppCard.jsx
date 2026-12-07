@@ -45,7 +45,13 @@ export default function WhatsAppCard({ state, isAdmin, messages = [], onRefresh 
         </p>
       </div>
 
-      <WhatsAppMessages messages={messages} />
+      {isAdmin ? (
+        <WhatsAppMessages messages={messages} />
+      ) : (
+        <p className="mt-3 rounded-md bg-secondary px-3 py-2 text-sm text-muted-foreground">
+          Stored messages and their replies are admin-only.
+        </p>
+      )}
       {isAdmin ? <WhatsAppConsole latest={messages[0]} onTested={onRefresh} enabled={appSecretSet} /> : null}
     </section>
   );
