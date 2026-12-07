@@ -17,6 +17,34 @@ import { DAY_MS, daysOverdue, isStalled, todayInNewYork } from "../../shared/dat
  */
 
 const DEPLOY_WINDOW_DAYS = 7;
+/** Risk Radar bands: under 25 low (on track), 25 to 50 elevated (needs attention), above 50 high (at risk). */
+const LOW_BELOW = 25;
+const HIGH_ABOVE = 50;
+
+/** A snapshot belongs to a board by its Monday id, or by name for rows written before it was stored. */
+const belongsTo = (row: any, board: any) =>
+  board.external_id && row.board_external_id
+    ? String(row.board_external_id) === String(board.external_id)
+    : String(row.board_name || "") === String(board.name || "");
+
+/** The newest snapshot for a board, the same one the Risk Radar card shows. */
+function latestSnapshot(board: any, risks: any[]) {
+  const rows = risks.filter((row) => belongsTo(row, board));
+  if (!rows.length) return undefined;
+  return [...rows].sort(
+    (a, b) =>
+      String(b.snapshot_date).localeCompare(String(a.snapshot_date)) ||
+      String(b.created_date).localeCompare(String(a.created_date)),
+  )[0];
+}
+
+/** Maps a score onto the radar band; a board with no snapshot yet has no band. */
+function bandFor(score: number | undefined) {
+  if (score === undefined) return "unscored";
+  if (score > HIGH_ABOVE) return "high";
+  if (score >= LOW_BELOW) return "elevated";
+  return "low";
+}
 const MIN_WORDS = 90;
 const MAX_WORDS = 120;
 
@@ -55,14 +83,10 @@ function buildFacts({ today, boards, items, deploys, risks }: any) {
   const overdue = open.filter((item: any) => daysOverdue(item.due_date, today) > 0);
   const stalled = open.filter((item: any) => isStalled(item.status));
 
-  const scoreByBoard = new Map<string, number>();
-  const actionByBoard = new Map<string, string>();
-  for (const risk of risks) {
-    scoreByBoard.set(String(risk.board_name), Math.round(Number(risk.risk_score) || 0));
-    if (risk.recommended_action) actionByBoard.set(String(risk.board_name), String(risk.recommended_action));
-  }
+  // Same board set as the Risk Radar: active boards that have items.
+  const scoredBoards = boards.filter((board: any) => board.is_active !== false && Number(board.item_count) > 0);
 
-  const perBoard = boards.map((board: any) => {
+  const perBoard = scoredBoards.map((board: any) => {
     const boardItems = items.filter(
       (item: any) =>
         (item.board_external_id && item.board_external_id === board.external_id) ||
@@ -71,20 +95,18 @@ function buildFacts({ today, boards, items, deploys, risks }: any) {
     const boardOpen = boardItems.filter((item: any) => item.status !== "Done");
     const boardOverdue = boardOpen.filter((item: any) => daysOverdue(item.due_date, today) > 0);
     const boardStalled = boardOpen.filter((item: any) => isStalled(item.status));
-    const score = scoreByBoard.get(String(board.name));
-    const atRisk = (score !== undefined && score > 70) || boardStalled.length > 0 || boardOverdue.length >= 3;
-    const onTrack =
-      !atRisk && ((score !== undefined && score < 40) || (boardOverdue.length === 0 && boardStalled.length === 0));
+    const snapshot = latestSnapshot(board, risks);
+    const score = snapshot ? Math.max(0, Math.min(100, Math.round(Number(snapshot.risk_score) || 0))) : undefined;
+    const band = bandFor(score);
 
     return {
       name: String(board.name || "Untitled board"),
       score,
-      atRisk,
-      onTrack,
+      band,
       open: boardOpen.length,
       overdue: boardOverdue.length,
       stalled: boardStalled.length,
-      action: actionByBoard.get(String(board.name)) || "",
+      action: snapshot?.recommended_action ? String(snapshot.recommended_action) : "",
     };
   });
 
@@ -108,9 +130,10 @@ function buildFacts({ today, boards, items, deploys, risks }: any) {
     openCount: open.length,
     overdueCount: overdue.length,
     stalledCount: stalled.length,
-    atRisk: perBoard.filter((board) => board.atRisk),
-    onTrack: perBoard.filter((board) => board.onTrack),
-    elevated: perBoard.filter((board) => !board.atRisk && !board.onTrack),
+    atRisk: perBoard.filter((board: any) => board.band === "high"),
+    onTrack: perBoard.filter((board: any) => board.band === "low"),
+    elevated: perBoard.filter((board: any) => board.band === "elevated"),
+    unscored: perBoard.filter((board: any) => board.band === "unscored"),
     deployCount: recentDeploys.length,
     latestDeploy: recentDeploys[0]?.message || "",
     topAction,
@@ -125,15 +148,17 @@ function buildBriefPrompt(facts: any) {
     "You write the spoken morning brief an operations lead hears on the way into work.",
     "",
     `Write ${MIN_WORDS} to ${MAX_WORDS} words of plain, spoken English as one flowing paragraph. No headings, no bullet points, no markdown, no abbreviations read out as letters.`,
-    "Cover, in this order: how the portfolio looks overall (how many boards are on track and how many are at risk), the overdue work, the CI/CD picture, and finish with the single most important action.",
+    "Cover, in this order: how the portfolio looks overall (how many boards are on track, how many need attention and how many are at risk), then the overdue work, then the CI/CD picture, and finish with the single most important action.",
+    `Board wording follows the Risk Radar bands exactly: a board is "at risk" only if it is listed under Boards at risk (score above ${HIGH_ABOVE}); a board listed under Boards needing attention (score ${LOW_BELOW} to ${HIGH_ABOVE}) is described as "needs attention", never as at risk; a board under Boards on track (score under ${LOW_BELOW}) is on track. Do not call the portfolio at risk or concerning unless at least one board is at risk.`,
     "Start with \"Good morning\". Speak directly to the lead. Never invent a number, board, person or date, and name each board exactly as written below - never shorten or rename it.",
     "",
     "Facts (use only these):",
     `- Date: ${longDate(facts.today)}`,
     `- Portfolio: ${facts.boardCount} boards, ${facts.itemCount} items tracked, ${facts.openCount} open, ${facts.overdueCount} overdue, ${facts.stalledCount} blocked or stuck.`,
-    `- Boards at risk (${facts.atRisk.length}): ${facts.atRisk.length ? facts.atRisk.map(describe).join("; ") : "none"}.`,
-    `- Boards on track (${facts.onTrack.length}): ${facts.onTrack.length ? facts.onTrack.map(describe).join("; ") : "none"}.`,
-    `- Boards in between (${facts.elevated.length}): ${facts.elevated.length ? facts.elevated.map(describe).join("; ") : "none"}.`,
+    `- Boards at risk, score above ${HIGH_ABOVE} (${facts.atRisk.length}): ${facts.atRisk.length ? facts.atRisk.map(describe).join("; ") : "none"}.`,
+    `- Boards on track, score under ${LOW_BELOW} (${facts.onTrack.length}): ${facts.onTrack.length ? facts.onTrack.map(describe).join("; ") : "none"}.`,
+    `- Boards needing attention, score ${LOW_BELOW} to ${HIGH_ABOVE} (${facts.elevated.length}): ${facts.elevated.length ? facts.elevated.map(describe).join("; ") : "none"}.`,
+    ...(facts.unscored.length ? [`- Boards not yet scored (${facts.unscored.length}): ${facts.unscored.map(describe).join("; ")}. Mention them without a risk label.`] : []),
     `- CI/CD, last ${DEPLOY_WINDOW_DAYS} days: ${facts.deployCount} deploy${facts.deployCount === 1 ? "" : "s"} reached production, so every run reported to this app passed. Say it that way; never claim a failure count you were not given.${facts.latestDeploy ? ` Latest: "${facts.latestDeploy}".` : ""}`,
     `- Top action: ${facts.topAction}`,
     "",
@@ -187,7 +212,8 @@ export default async function (req: Request): Promise<Response> {
     asAdmin.entities.Board.list({ limit: 200, sort: "name" }),
     asAdmin.entities.WorkItem.list({ limit: 500, sort: "due_date" }),
     asAdmin.entities.DeploymentEvent.list({ limit: 100, sort: "-received_at" }),
-    asAdmin.entities.RiskSnapshot.filter({ snapshot_date: today }, { limit: 50 }),
+    // Newest first, so each board's latest snapshot is in range even before today's 7 AM rebuild.
+    asAdmin.entities.RiskSnapshot.list({ limit: 500, sort: "-snapshot_date" }),
   ]);
 
   const facts = buildFacts({
