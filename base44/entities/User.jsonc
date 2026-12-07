@@ -7,6 +7,20 @@
         "admin",
         "user"
       ]
+    },
+    "teams": {
+      "type": "array",
+      "description": "Teams this person may read. Work records carry one team; a member sees the records whose team is in this list. Only an admin can set it.",
+      "items": {
+        "type": "string"
+      },
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     }
   },
   "required": [

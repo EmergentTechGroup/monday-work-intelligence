@@ -73,7 +73,8 @@ const domainOf = (email) => String(email || "").split("@")[1]?.trim().toLowerCas
 
 export async function sendMondayBriefing({ base44, triggeredBy = "scheduled" }) {
   const asAdmin = base44.asServiceRole;
-  const items = asList(await asAdmin.entities.WorkItem.list({ limit: 500, sort: "due_date" }));
+  // Read as the person who triggered it, so the team read rule decides what the briefing covers.
+  const items = asList(await base44.entities.WorkItem.list({ limit: 500, sort: "due_date" }));
   const { headline, top } = readBriefing(items);
   const { text, html } = buildBody({ headline, top });
   const subject = `Monday briefing: ${headline}`;

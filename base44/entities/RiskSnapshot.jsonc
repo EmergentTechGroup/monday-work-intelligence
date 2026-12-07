@@ -15,6 +15,21 @@
       "type": "string",
       "description": "Monday board id, so a renamed board keeps one card and one trend"
     },
+    "team": {
+      "type": "string",
+      "description": "Team of the scored board, so a member sees only their teams' snapshots.",
+      "enum": [
+        "facilities",
+        "it-security",
+        "unassigned"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "unassigned"
+    },
     "risk_score": {
       "type": "number",
       "description": "0 to 100: under 40 low, 40 to 70 elevated, above 70 high"
@@ -49,8 +64,8 @@
           }
         },
         {
-          "user_condition": {
-            "role": "user"
+          "data.team": {
+            "$in": "{{user.data.teams}}"
           }
         }
       ]

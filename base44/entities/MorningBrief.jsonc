@@ -1,7 +1,7 @@
 {
   "type": "object",
   "name": "MorningBrief",
-  "description": "One day's spoken morning brief: the executive summary text, the generated audio and the date it covers. The saved audio is replayed rather than regenerated.",
+  "description": "One day's spoken morning brief: the executive summary text, the generated audio and the date it covers. It covers the whole portfolio, so it is admin-only; the saved audio is replayed rather than regenerated.",
   "properties": {
     "date": {
       "type": "string",
@@ -23,18 +23,9 @@
   ],
   "rls": {
     "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "create": {
       "user_condition": {

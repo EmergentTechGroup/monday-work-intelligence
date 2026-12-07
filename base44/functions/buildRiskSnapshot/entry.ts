@@ -30,7 +30,8 @@ const WEIGHT_STUCK = 3;
 const WEIGHT_BLOCKED = 3;
 const WEIGHT_DUE_SOON = 1;
 const WEIGHT_NO_OWNER = 1;
-const MAX_ITEM_WEIGHT = WEIGHT_OVERDUE + WEIGHT_STUCK + WEIGHT_BLOCKED + WEIGHT_DUE_SOON + WEIGHT_NO_OWNER;
+// An item weighs only its single highest risk, so 3 is the most one item can contribute.
+const MAX_ITEM_WEIGHT = Math.max(WEIGHT_OVERDUE, WEIGHT_STUCK, WEIGHT_BLOCKED, WEIGHT_DUE_SOON, WEIGHT_NO_OWNER);
 const DUE_SOON_DAYS = 3;
 
 // Priority multiplies each item's weight; 1.5 is the highest factor, so it sets the board maximum.
@@ -40,7 +41,7 @@ const MAX_PRIORITY_FACTOR = 1.5;
 // Recently completed work is a small credit, capped so it can never hide live risk.
 const DONE_WINDOW_DAYS = 14;
 const DONE_CREDIT_PER_ITEM = 3;
-const MAX_DONE_CREDIT = 15;
+const MAX_DONE_CREDIT = 10;
 
 const NARRATIVE_SCHEMA = {
   type: "object",
@@ -91,10 +92,11 @@ const completedRecently = (item: any, today: string) => {
 
 /**
  * Deterministic 0-100 score:
- *   each open item scores overdue 3, stuck 3, blocked 3, due within 3 days 1, no owner 1,
- *   multiplied by its priority (Critical 1.5, High 1.2, Medium 1, Low 0.8);
- *   the total is divided by the board's maximum (open items x 11 x 1.5) and scaled to 0-100;
- *   then up to 15 points of credit are subtracted for Done items in the last 14 days.
+ *   each open item weighs the highest of overdue 3, stuck 3, blocked 3, due within 3 days 1,
+ *   no owner 1 (0 when none applies), multiplied by its priority (Critical 1.5, High 1.2,
+ *   Medium 1, Low 0.8);
+ *   the total is divided by the board's maximum (open items x 3 x 1.5) and scaled to 0-100;
+ *   then up to 10 points of credit are subtracted for Done items in the last 14 days.
  */
 function scoreBoard(items: any[], today: string) {
   const open = items.filter((item) => item.status !== "Done");
@@ -106,23 +108,23 @@ function scoreBoard(items: any[], today: string) {
     let weight = 0;
 
     if (ahead !== null && ahead < 0) {
-      weight += WEIGHT_OVERDUE;
+      weight = Math.max(weight, WEIGHT_OVERDUE);
       counts.overdue += 1;
     }
     if (item.status === "Stuck") {
-      weight += WEIGHT_STUCK;
+      weight = Math.max(weight, WEIGHT_STUCK);
       counts.stuck += 1;
     }
     if (item.status === "Blocked") {
-      weight += WEIGHT_BLOCKED;
+      weight = Math.max(weight, WEIGHT_BLOCKED);
       counts.blocked += 1;
     }
     if (ahead !== null && ahead >= 0 && ahead <= DUE_SOON_DAYS) {
-      weight += WEIGHT_DUE_SOON;
+      weight = Math.max(weight, WEIGHT_DUE_SOON);
       counts.dueSoon += 1;
     }
     if (!String(item.owner || "").trim()) {
-      weight += WEIGHT_NO_OWNER;
+      weight = Math.max(weight, WEIGHT_NO_OWNER);
       counts.unowned += 1;
     }
 
@@ -306,6 +308,7 @@ export default async function (req: Request): Promise<Response> {
         snapshot_date: today,
         board_name: boardName,
         board_external_id: externalId,
+        team: board.team || "unassigned",
         risk_score: scored.score,
         top_risks: topRisks,
         recommended_action: String(parsed?.recommended_action || "").slice(0, 300),

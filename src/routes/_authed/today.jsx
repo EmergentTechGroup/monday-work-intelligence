@@ -82,7 +82,7 @@ function TodayPage() {
         }
       />
 
-      <MorningBriefPlayer />
+      {isAdmin ? <MorningBriefPlayer /> : null}
 
       {itemsQuery.isLoading ? (
         <div className="h-[74px] animate-pulse rounded-lg border border-border bg-card" aria-hidden="true" />

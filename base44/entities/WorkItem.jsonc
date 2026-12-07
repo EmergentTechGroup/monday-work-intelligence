@@ -13,6 +13,21 @@
     "board_name": {
       "type": "string"
     },
+    "team": {
+      "type": "string",
+      "description": "Team this item belongs to, copied from its board by the sync. Members only see their own teams.",
+      "enum": [
+        "facilities",
+        "it-security",
+        "unassigned"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "unassigned"
+    },
     "title": {
       "type": "string"
     },
@@ -90,8 +105,8 @@
           }
         },
         {
-          "user_condition": {
-            "role": "user"
+          "data.team": {
+            "$in": "{{user.data.teams}}"
           }
         }
       ]

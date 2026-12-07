@@ -31,12 +31,12 @@ export const scope = {
   outOfScope: [
     "Writing back to Monday.com (no create/update calls to the source)",
     "Bringing your own Meta WhatsApp number (WhatsApp itself is covered by Base44's native agent channel)",
-    "Per-team isolation across Monday workspaces",
+    "Per-workspace isolation inside Monday: a team is assigned per board, not per Monday workspace",
     "Webhook/event-driven ingestion, and pagination beyond 10 pages per board",
   ],
   assumptions: [
     "Base44 entity access rules are the enforcement point for data reads; the UI only reflects them.",
-    "One app-wide data scope: every signed-in member sees the same boards. This is a single-tenant build, not per-team isolation.",
+    "Every board, work item and risk snapshot carries one team, assigned by the sync from the board name. A member reads only the rows whose team is on their teams list; an admin reads every team.",
     "Monday API v2 GraphQL with a read-only token is the supported path, because no native Monday connector exists on the platform.",
   ],
 };
@@ -121,11 +121,11 @@ export const capabilityMatrix = [
 
 export const accessMatrix = [
   {
-    capability: "Read boards, work items, sync history",
-    admin: "Yes",
-    member: "Yes - every board, live included (single-tenant build)",
+    capability: "Read boards, work items, risk snapshots",
+    admin: "Yes - every team",
+    member: "Only the rows whose team is on their teams list",
     viewer: "Signed-in member, read-only",
-    mechanism: "Entity read rule: role admin or user",
+    mechanism: "Entity read rule: admin, or team in the member's teams",
   },
   {
     capability: "Create / update / delete records",
@@ -528,7 +528,7 @@ export const limitations = {
     "The private repository is connected and CI run #6 succeeded.",
   ],
   unfinished: [
-    "Per-team board isolation: today every signed-in member sees every board, live included.",
+    "Team isolation covers boards, work items and risk snapshots. The portfolio-wide morning brief stays admin-only, and a team is a fixed list on the user, set by an admin.",
     "Monday webhook ingestion with signature validation and duplicate handling.",
     "Backoff for Monday rate limits: a 429 is recorded and reported, never retried in a loop.",
   ],

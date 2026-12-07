@@ -89,10 +89,28 @@ const columnText = (item, predicate) => {
   return column?.text ? sanitize(column.text, 80) : "";
 };
 
+// A board's team comes from its name: two known boards, everything else unassigned.
+// Normalizing the name keeps a hyphen, an en dash and stray spacing from splitting a board off.
+const TEAM_BY_BOARD = {
+  "northeast workplace rollout": "facilities",
+  "northeast workplace rollout - it & security": "it-security",
+};
+
+export const teamForBoardName = (name) => {
+  const key = sanitize(name, 160)
+    .toLowerCase()
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/\s+/g, " ")
+    .replace(/\s*-\s*/g, " - ")
+    .trim();
+  return TEAM_BY_BOARD[key] || "unassigned";
+};
+
 const normalizeItem = (item, board) => ({
   external_id: String(item.id),
   board_external_id: String(board.id),
   board_name: sanitize(board.name, 120),
+  team: teamForBoardName(board.name),
   title: sanitize(item.name, 240),
   status: columnText(item, (c) => c.type === "color" || c.column?.title?.toLowerCase() === "status") || "Not started",
   priority: columnText(item, (c) => c.column?.title?.toLowerCase() === "priority"),
@@ -105,7 +123,7 @@ const normalizeItem = (item, board) => ({
 
 // Fields mirrored from Monday onto every item row. A change in any of them is written even
 // when the item's own updated_at did not move (a renamed board, a status edited in Monday).
-const MIRRORED_FIELDS = ["board_name", "title", "status", "priority", "owner", "group_name", "due_date"];
+const MIRRORED_FIELDS = ["board_name", "team", "title", "status", "priority", "owner", "group_name", "due_date"];
 
 // Monday's default status labels: "Working on it" and "In progress" both mean work in flight.
 const STATUS_MAP = {
@@ -286,6 +304,7 @@ export async function syncMondayBoards({ asAdmin, triggeredBy }) {
     const payload = {
       name: sanitize(board.name, 120),
       external_id: String(board.id),
+      team: teamForBoardName(board.name),
       data_source: "monday_live",
       sync_state: "synced",
       is_active: true,
