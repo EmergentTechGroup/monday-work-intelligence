@@ -107,8 +107,11 @@ const normalizeItem = (item, board) => ({
 // when the item's own updated_at did not move (a renamed board, a status edited in Monday).
 const MIRRORED_FIELDS = ["board_name", "title", "status", "priority", "owner", "group_name", "due_date"];
 
+// Monday's default status labels: "Working on it" and "In progress" both mean work in flight.
 const STATUS_MAP = {
   "in progress": "In progress",
+  "in-progress": "In progress",
+  "working on it": "In progress",
   working: "In progress",
   done: "Done",
   complete: "Done",
@@ -285,12 +288,23 @@ export async function syncMondayBoards({ asAdmin, triggeredBy }) {
       external_id: String(board.id),
       data_source: "monday_live",
       sync_state: "synced",
+      is_active: true,
       last_synced_at: new Date().toISOString(),
       item_count: count,
     };
     const match = boardByExternal.get(String(board.id));
     if (match) await asAdmin.entities.Board.update(match.id, payload);
     else await asAdmin.entities.Board.create(payload);
+  }
+
+  // A board that no longer comes back from Monday is kept and marked inactive, so its old name
+  // stops appearing on the radar. Nothing is deleted, and its items are left untouched.
+  const activeIds = new Set(boards.map((board) => String(board.id)));
+  const goneBoards = boardRows.filter(
+    (row) => String(row.external_id || "") && !activeIds.has(String(row.external_id)) && row.is_active !== false,
+  );
+  if (goneBoards.length) {
+    await asAdmin.entities.Board.bulkUpdate(goneBoards.map((row) => ({ id: row.id, is_active: false })));
   }
 
   // An unchanged re-run is a success with everything skipped; only a real read problem is "partial".

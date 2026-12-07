@@ -12,41 +12,51 @@ import { refreshRiskSnapshots } from "@/lib/server-fns";
 import { fmtDate } from "@/lib/format";
 
 const TREND_DAYS = 14;
-const NO_ROWS = [];
 
-/** One entry per board: its newest snapshot plus one score per day for the sparkline. */
-function buildCards(rows) {
-  const byBoard = new Map();
-  for (const row of rows) {
-    if (!row?.board_name) continue;
-    const list = byBoard.get(row.board_name) ?? [];
-    list.push(row);
-    byBoard.set(row.board_name, list);
+/** A snapshot belongs to a board by its Monday id, or by name for rows written before it was stored. */
+const belongsTo = (row, board) =>
+  board.external_id && row.board_external_id
+    ? String(row.board_external_id) === String(board.external_id)
+    : String(row.board_name || "") === String(board.name || "");
+
+/**
+ * One entry per active board that the radar still scores: its newest snapshot plus one score per
+ * day for the sparkline. Snapshots of boards that are inactive or gone match no board and are
+ * therefore not shown, without deleting them.
+ */
+function buildCards(boards, snapshots) {
+  const cards = [];
+
+  for (const board of boards) {
+    if (board.is_active === false) continue;
+    if (!(Number(board.item_count) > 0)) continue;
+
+    const rows = snapshots.filter((row) => belongsTo(row, board));
+    if (!rows.length) continue;
+
+    const ordered = [...rows].sort(
+      (a, b) =>
+        String(a.snapshot_date).localeCompare(String(b.snapshot_date)) ||
+        String(a.created_date).localeCompare(String(b.created_date)),
+    );
+    const perDay = new Map();
+    for (const row of ordered) perDay.set(row.snapshot_date, Number(row.risk_score) || 0);
+    const trend = [...perDay.entries()].slice(-TREND_DAYS).map(([, score]) => score);
+    const latest = ordered[ordered.length - 1];
+
+    cards.push({
+      key: board.external_id || board.name,
+      board: board.name,
+      snapshotDate: latest.snapshot_date,
+      score: Math.max(0, Math.min(100, Math.round(Number(latest.risk_score) || 0))),
+      risks: (latest.top_risks ?? []).slice(0, 3),
+      action: latest.recommended_action || "",
+      summary: latest.summary || "",
+      trend,
+    });
   }
 
-  return [...byBoard.entries()]
-    .map(([board, list]) => {
-      const ordered = [...list].sort(
-        (a, b) =>
-          String(a.snapshot_date).localeCompare(String(b.snapshot_date)) ||
-          String(a.created_date).localeCompare(String(b.created_date)),
-      );
-      const perDay = new Map();
-      for (const row of ordered) perDay.set(row.snapshot_date, Number(row.risk_score) || 0);
-      const trend = [...perDay.entries()].slice(-TREND_DAYS).map(([, score]) => score);
-      const latest = ordered[ordered.length - 1];
-
-      return {
-        board,
-        snapshotDate: latest.snapshot_date,
-        score: Math.max(0, Math.min(100, Math.round(Number(latest.risk_score) || 0))),
-        risks: (latest.top_risks ?? []).slice(0, 3),
-        action: latest.recommended_action || "",
-        summary: latest.summary || "",
-        trend,
-      };
-    })
-    .sort((a, b) => b.score - a.score);
+  return cards.sort((a, b) => b.score - a.score);
 }
 
 export default function RiskRadar() {
@@ -59,15 +69,19 @@ export default function RiskRadar() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["risk-snapshots"],
     queryFn: async () => {
-      const page = await base44.entities.RiskSnapshot.list({ limit: 500, sort: "-snapshot_date" });
-      return page?.items ?? [];
+      const [boardPage, snapshotPage] = await Promise.all([
+        base44.entities.Board.list({ limit: 200, sort: "name" }),
+        base44.entities.RiskSnapshot.list({ limit: 500, sort: "-snapshot_date" }),
+      ]);
+      return { boards: boardPage?.items ?? [], snapshots: snapshotPage?.items ?? [] };
     },
     retry: false,
   });
 
-  const rows = data ?? NO_ROWS;
-  const cards = useMemo(() => buildCards(rows), [rows]);
-  const lastBuilt = rows[0]?.snapshot_date ?? null;
+  const boards = data?.boards ?? [];
+  const snapshots = data?.snapshots ?? [];
+  const cards = useMemo(() => buildCards(boards, snapshots), [boards, snapshots]);
+  const lastBuilt = snapshots[0]?.snapshot_date ?? null;
 
   const run = async () => {
     setRunning(true);
@@ -92,7 +106,7 @@ export default function RiskRadar() {
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-foreground">Portfolio risk radar</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            One score per board, rebuilt daily at 7:00 AM
+            One score per active board, rebuilt daily at 7:00 AM
             {lastBuilt ? ` · last snapshot ${fmtDate(lastBuilt)}` : ""}
           </p>
         </div>
@@ -128,7 +142,7 @@ export default function RiskRadar() {
             title="No risk snapshots yet"
             message={
               isAdmin
-                ? "Press Refresh now to score every board straight away. The scheduled run builds one snapshot per board every morning at 7:00 AM."
+                ? "Press Refresh now to score every active board straight away. The scheduled run builds one snapshot per board every morning at 7:00 AM."
                 : "The first snapshot is built every morning at 7:00 AM."
             }
           />
@@ -137,7 +151,7 @@ export default function RiskRadar() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => (
             <RiskCard
-              key={card.board}
+              key={card.key}
               board={card.board}
               score={card.score}
               risks={card.risks}

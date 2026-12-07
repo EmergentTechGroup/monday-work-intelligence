@@ -38,6 +38,10 @@
         "gray"
       ]
     },
+    "is_active": {
+      "type": "boolean",
+      "description": "False once the board stops coming back from Monday.com; kept, never deleted"
+    },
     "last_synced_at": {
       "type": "string"
     },

@@ -5,7 +5,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { runMondaySync } from "@/lib/server-fns";
 
-const INVALIDATE = ["sync-runs", "work-items", "boards", "integration-state", "integration-health"];
+const INVALIDATE = ["sync-runs", "work-items", "boards", "risk-snapshots", "integration-state", "integration-health"];
 
 /**
  * Admin-only immediate refresh: the same read-only sync the scheduled workflow runs.

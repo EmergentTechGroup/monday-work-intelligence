@@ -1,4 +1,8 @@
+import { Info } from "lucide-react";
 import Sparkline from "@/components/today/Sparkline";
+
+const SCORE_EXPLANATION =
+  "Open items score 3 for overdue, stuck or blocked and 1 for due within 3 days or no owner, each multiplied by priority (Critical 1.5, High 1.2, Medium 1, Low 0.8), divided by the board's maximum and scaled to 0-100. Done items in the last 14 days take up to 15 points off.";
 
 const TONES = {
   low: {
@@ -46,6 +50,15 @@ export default function RiskCard({ board, score, risks = [], action, summary, tr
           {score}
         </span>
       </div>
+
+      <p
+        className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"
+        title={SCORE_EXPLANATION}
+        aria-label={`How the score works: ${SCORE_EXPLANATION}`}
+      >
+        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="truncate">How the score works</span>
+      </p>
 
       {summary ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{summary}</p> : null}
 

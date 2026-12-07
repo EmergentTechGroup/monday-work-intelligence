@@ -9,7 +9,11 @@
     },
     "board_name": {
       "type": "string",
-      "description": "The board this snapshot scores"
+      "description": "The board name as it stood when this snapshot was built"
+    },
+    "board_external_id": {
+      "type": "string",
+      "description": "Monday board id, so a renamed board keeps one card and one trend"
     },
     "risk_score": {
       "type": "number",
