@@ -1,12 +1,16 @@
-# Base44 App — TanStack Start
+# Monday Work Intelligence
+
+Syncs monday.com work items, ranks what needs attention this week, answers questions with a read-only agent (in the app and over WhatsApp), and records CI deploys from GitHub. Architecture, access rules and error handling: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Platform: Base44 on TanStack Start
 
 A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
 
-## What is in the starter
+## Routes
 
 | Route | File |
 | --- | --- |
-| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
+| `/` and every page | `src/routes/_authed/*.jsx`: Overview, Today, Work items, Ask the agent, Import a plan, Integrations & operations, Architecture, Users; all require sign-in |
 
 ## Run locally
 
@@ -34,7 +38,7 @@ There is no `index.html`: the HTML document is rendered on the server from `src/
 - **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
 - **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
 - **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
+- **Sign-in and gated pages**: `src/components/auth/` holds the pages (login, Auth0 SSO, register, password reset, MFA, MCP consent), and every page under `src/routes/_authed/` requires a signed-in user. See **Adding Authentication** in `AGENTS.md`.
 - **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
 - **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
 CI runs build checks and posts an access and merge policy report on every pull request.

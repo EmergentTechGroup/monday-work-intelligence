@@ -7,7 +7,7 @@ A Base44 app that syncs Monday.com work items, answers questions about them with
 - Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature; `workAgent`, `outsideContext`, `getWhatsAppLink`, `createAvatarSession` and `endAvatarSession` for signed-in callers; `buildRiskSnapshot` and `createMorningBrief` for admins only
 - Identity: Auth0 OIDC configured as Base44 manual SSO; roles `admin` and `user`
 - Data store: Base44 entities with per-entity access rules (work records readable by team; create, update, delete: admin, except a member's own plan uploads)
-- Outside services: Monday.com GraphQL (read-only), Open-Meteo, Base44 AI gateway (`InvokeLLM`), GitHub
+- Outside services: Monday.com GraphQL (read-only), Nager.Date (US public holidays), Open-Meteo with a National Weather Service fallback (forecast), Base44 AI gateway (`InvokeLLM`), GitHub
 
 **Design rule.** Everything under the app host requires a Base44 session. GitHub cannot hold one, so its webhook lives under `/functions/*`, outside that gate, and the function enforces its own HMAC check.
 
@@ -22,7 +22,10 @@ flowchart LR
   fns -->|caller identity| store[(Base44 entities<br/>access rules)]
   fns -->|Ask the agent| agent[Work agent<br/>read-only + InvokeLLM]
   agent -->|read items| store
-  fns -->|weather| meteo[Open-Meteo]
+  fns -->|outside context| octx[outsideContext function]
+  octx -->|holidays| nager[Nager.Date]
+  octx -->|forecast| meteo[Open-Meteo]
+  octx -.->|fallback| nws[National Weather Service]
   fns -->|Run sync now| monday[Monday.com API<br/>GraphQL, read-only]
   wf[Monday Sync (every 15 min)<br/>cron */15 * * * *, America/New_York] -->|POST| route[/api/sync-monday<br/>admin required/]
   route -->|GraphQL| monday
@@ -156,19 +159,44 @@ Pull request 1 exercised the flow: the build check passed and the access report 
 
 ## Outside data source
 
-The weather panel calls the Open-Meteo forecast API (`https://api.open-meteo.com/v1/forecast`) for a fixed, labelled location with no credential, through the `getWeather` server function behind `requireUser`. It reads temperature, wind speed and weather code with an 8 second timeout. Failures return a structured result instead of throwing: an HTTP 429 is reported as `rate_limit` with a wait-and-refresh message, and the rest of the page keeps working.
+Outside context is plain data: US public holidays and a 7-day forecast for one fixed, labelled location (New York, 40.71, -74.01). No credential, no secret and no AI credits are involved.
+
+| Property | How it works |
+| --- | --- |
+| Where it runs | Backend function `outsideContext` (`base44/functions/outsideContext/entry.ts`). The app's own runtime is refused by Open-Meteo, while the function's runtime reaches every provider, so all three reads live there |
+| Who may call it | Signed-in callers only (401 otherwise). The app calls it through the `getOutsideContext` server function behind `requireUser` (`src/lib/outsideContext.server.js`) |
+| Holidays | Nager.Date `GET https://date.nager.at/api/v3/PublicHolidays/{year}/US` for this year and next; duplicate state and national rows are merged; cached 24 hours |
+| Forecast | Open-Meteo `GET https://api.open-meteo.com/v1/forecast` first (daily weather code, high, rain chance, wind; 8 second timeout). On a 429, timeout or bad payload it falls back to the National Weather Service (`api.weather.gov/points/40.71,-74.01`, then the forecast URL that response names), mapped onto the same day shape; cached 30 minutes |
+| Labelled source | Every answer carries `forecast_source` (`open_meteo` or `nws`), `forecast_fetched_at` and `source_failures` (provider name to error category), so a fallback still says which provider failed |
+| Fixed destinations | The URLs are constants: no caller-supplied URL, so the function is a reader, never a proxy |
+| Failure | Never throws: an error answers `ok: false` with `rate_limit`, `timeout` or `malformed_response` and the host and reason; the rest of the page keeps working |
+
+Where it shows: the This week strip on Today (forecast and holidays beside the items due each working day), the outside context note in an item panel for site work, and the outside data panel and readiness row on Integrations & operations, each with the provider that answered and the last update time.
+
+`getWeather` and the `WeatherReading` entity are the original single-reading Open-Meteo path from the app runtime; no page reads them now.
 
 ## Data model
 
-| Entity | Holds | Written by |
-| --- | --- | --- |
-| `WorkItem` | Normalized Monday item: `external_id`, board, title, status, priority, owner, `due_date`, `item_updated_at`, `data_source` | Sync (service role) |
-| `Board` | Board name, `external_id`, `sync_state`, `last_synced_at`, `item_count` | Sync (service role) |
-| `SyncRun` | One sync attempt: outcome, counts, `error_category`, sanitized `error_summary`, `triggered_by` | Sync |
-| `IntegrationHealth` | Per-service state, detail, credential location and next step; no credentials | Sync refreshes the Monday card |
-| `WhatsAppMessage` | Masked sender, inbound text, agent reply, status, `message_id`, `received_at` | Kept as an admin-only log; no code writes it now |
-| `DeploymentEvent` | `delivery_id` (`X-GitHub-Delivery`; one row per delivery, checked before insert), `repo`, `sha`, `actor`, `message`, `received_at`; `repo` and `sha` required | `githubWebhook` (service role) |
-| `User` | Platform user with role `admin` or `user` | Base44 (App Users) |
+Sixteen entities, each a JSON schema in `base44/entities/` with its own access rules.
+
+| Entity | Holds | Written by | Read by |
+| --- | --- | --- | --- |
+| `WorkItem` | Normalized Monday item: `external_id`, board, `team`, title, status, priority, owner, `due_date`, `item_updated_at`, `data_source` | Sync (service role) | Admin, or a member whose `User.teams` holds the row's team |
+| `Board` | Board name, `external_id`, `team`, `sync_state`, `last_synced_at`, `item_count` | Sync (service role) | Admin, or a member of the board's team |
+| `SyncRun` | One sync attempt: outcome, counts, `error_category`, sanitized `error_summary`, `triggered_by` | Sync | Admin and user |
+| `IntegrationHealth` | Per-service state, detail, credential location and next step; no credentials | Sync refreshes the Monday card; admins edit the others | Admin and user |
+| `DeploymentEvent` | `delivery_id` (`X-GitHub-Delivery`; one row per delivery, checked before insert), `repo`, `sha`, `actor`, `message`, `received_at`; `repo` and `sha` required | `githubWebhook` (service role); `Record Publish` workflow | Admin and user |
+| `RiskSnapshot` | One board's risk for one day: `risk_score` computed in code (0 to 100), top risks, recommended action, one-line summary, `team` | `buildRiskSnapshot` (daily 7:00 AM workflow or an admin) | Admin, or a member of the board's team |
+| `MorningBrief` | One day's spoken brief: `date`, text, `audio_url` | `createMorningBrief` (daily 7:05 AM workflow or an admin) | Admin only |
+| `BriefingRun` | One Monday briefing send: headline, subject, body, recipients, per-recipient results, outcome | `Monday Briefing` workflow (Mondays 8:00 AM) or an admin | Admin only |
+| `WhatsAppMessage` | Masked sender, inbound text, agent reply, status, `message_id`, `received_at` | Kept as an admin-only log; no code writes it now | Admin only |
+| `AiCache` | A stored AI or audio answer with `key`, `kind`, `model`, `expires_at` (24 hours); no prompt or credential | Server code after an AI call (service role) | Admin only |
+| `WeatherReading` | Last single Open-Meteo reading from the original weather path | `getWeather` (unused by pages now) | Admin and user |
+| `PlanUpload` | One uploaded plan file reference and kind, so extraction can prove the file belongs to the caller | The uploading member or admin | Creator and admins |
+| `ProposedItem` | One row confirmed from an imported plan (name, due date, hours, owner role, dependency); never written to Monday.com | The importing member or admin | Creator and admins |
+| `AvatarSession` | One video conversation: provider conversation id and timings; no key or transcript | `createAvatarSession`, `endAvatarSession` | Creator and admins |
+| `VoiceSession` | One voice assistant call: owner and timings, so nobody can end someone else's call | Voice server functions | Creator and admins |
+| `User` | Platform user with role `admin` or `user`, and `teams` | Base44 (App Users); only an admin can change `teams` | Platform rules |
 
 Access rules differ by entity. `WorkItem`, `Board` and `RiskSnapshot` are readable by admins and by members whose `User.teams` contains the record's team. `SyncRun`, `IntegrationHealth`, `DeploymentEvent` and `WeatherReading` are readable by admin and user. `WhatsAppMessage`, `MorningBrief`, `BriefingRun` and `AiCache` are admin only. `AvatarSession`, `VoiceSession`, `PlanUpload` and `ProposedItem` are readable by their creator and admins. Create, update and delete are admin only, except that a member can create `PlanUpload` and `ProposedItem` rows and edit or delete their own. Only an admin can change `User.teams`. `githubWebhook` writes with the service-role client, which is why its own gate matters.
 
@@ -187,7 +215,7 @@ Access rules differ by entity. `WorkItem`, `Board` and `RiskSnapshot` are readab
 | Monday unreachable | `fetch` throws | Category `network` |
 | `MONDAY_API_TOKEN` missing | start of `syncMondayBoards` | SyncRun `blocked` with `not_configured`; data untouched; Operations card shows blocked |
 | Empty read | after pagination | SyncRun `partial` with an explanatory summary; local records left as they were |
-| Open-Meteo 429, timeout or bad payload | weather fetch | Returns `ok: false` with `rate_limit`, `timeout` or `malformed_response`; isolated from the rest of the page |
+| Open-Meteo 429, timeout or bad payload | `outsideContext` forecast read | Falls back to the National Weather Service and reports the Open-Meteo failure in `source_failures`; if both fail, or Nager.Date fails, returns `ok: false` with `rate_limit`, `timeout` or `malformed_response`; isolated from the rest of the page |
 | Agent 429 | `InvokeLLM` catch | Explicit rate-limited answer text, status `error`, category `rate_limit` |
 | Agent unparseable or unavailable | `InvokeLLM` catch | Category `malformed_response` or `unavailable`; explicit text, never an invented answer |
 | No items visible | `runWorkAgent` | Status `no_data` with a message to ask an admin to sync |
