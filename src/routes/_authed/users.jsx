@@ -44,9 +44,19 @@ function UsersPage() {
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["app-users"],
+    // The platform's User entity is not readable from a member or SSO session, so the list comes from
+    // the listUsers function, which checks the admin role and returns only what this page shows.
     queryFn: async () => {
-      const rows = await base44.entities.User.list();
-      return Array.isArray(rows) ? rows : rows?.items ?? [];
+      try {
+        const response = await base44.functions.invoke("listUsers", {});
+        const payload = response?.data ?? response;
+        if (!payload?.ok) throw new Error(payload?.error || "The request failed.");
+        return Array.isArray(payload.users) ? payload.users : [];
+      } catch (err) {
+        const status = err?.status ?? err?.response?.status;
+        if (status === 403) throw Object.assign(new Error("Only an admin can see the user list."), { status });
+        throw new Error(err?.response?.data?.error || err?.data?.error || err?.message || "The request failed.");
+      }
     },
     enabled: isAdmin,
     retry: false,
@@ -88,7 +98,14 @@ function UsersPage() {
         subtitle="Who can sign in, and which teams' work each person can read. Teams are set by an admin; a member reads only the boards, items and risk snapshots whose team is on their list."
       />
 
-      {isError ? (
+      {isError && error?.status === 403 ? (
+        <div className="rounded-lg border border-border bg-card p-4">
+          <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
+            Only an admin can see the user list.
+          </p>
+        </div>
+      ) : isError ? (
         <ErrorState
           title="Could not read the user list"
           message={error?.message || "The request failed."}
