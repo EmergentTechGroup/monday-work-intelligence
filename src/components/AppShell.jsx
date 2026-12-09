@@ -11,8 +11,8 @@ const NAV = [
   { to: "/items", label: "Work items", icon: ListChecks },
   { to: "/agent", label: "Ask the agent", icon: Sparkles },
   { to: "/operations", label: "Integrations & operations", icon: Activity },
-  { to: "/architecture", label: "Architecture & runbook", icon: BookOpen },
   { to: "/import-plan", label: "Import a plan", icon: Upload },
+  { to: "/architecture", label: "Architecture & runbook", icon: BookOpen },
 ];
 
 function NavList({ onNavigate }) {
