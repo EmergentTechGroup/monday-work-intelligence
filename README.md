@@ -10,7 +10,7 @@ A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19,
 
 | Route | File |
 | --- | --- |
-| `/` and every page | `src/routes/_authed/*.jsx`: Overview, Today, Work items, Ask the agent, Import a plan, Integrations & operations, Architecture, Users; all require sign-in |
+| `/` and every page | `src/routes/_authed/*.jsx`: Overview, Today, Work items, Ask the agent, Import a plan, Integrations & operations, Architecture; all require sign-in. People and roles are managed in the Base44 dashboard (App Users) |
 
 ## Run locally
 
