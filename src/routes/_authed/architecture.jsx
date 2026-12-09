@@ -123,15 +123,24 @@ function ArchitecturePage() {
 
   // A palette result arrives as a hash: scroll to that section and flash it briefly.
   useEffect(() => {
-    if (!hash) return;
+    if (!hash) return undefined;
     setQuery("");
-    const target = document.getElementById(hash.replace("#", ""));
-    if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
     const flash = ["bg-accent", "ring-2", "ring-primary/40", "rounded-lg"];
-    target.classList.add(...flash);
-    const timer = setTimeout(() => target.classList.remove(...flash), 1800);
-    return () => clearTimeout(timer);
+    let target = null;
+    let clear;
+    // Wait one tick so every section is back on the page if a filter was hiding it.
+    const start = setTimeout(() => {
+      target = document.getElementById(hash.replace("#", ""));
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.classList.add(...flash);
+      clear = setTimeout(() => target.classList.remove(...flash), 1800);
+    }, 0);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(clear);
+      if (target) target.classList.remove(...flash);
+    };
   }, [hash]);
 
   const passed = tests.filter((t) => t.status === "PASS").length;
