@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, CircleSlash, SearchX, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleSlash, Search, SearchX, X } from "lucide-react";
+import useRunbookSearch from "@/hooks/useRunbook";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
@@ -116,25 +117,14 @@ function ArchitecturePage() {
     ? `Live Monday.com dataset: ${counts.boards} ${counts.boards === 1 ? "board" : "boards"} and ${counts.items} ${counts.items === 1 ? "item" : "items"} read from the synced records, with a provenance badge derived from stored rows`
     : "Live Monday.com dataset: reading the board and item counts from the synced records";
 
-  // Page search: each section registers its own text, then filters and highlights as you type.
-  const [query, setQuery] = useState("");
-  const [ready, setReady] = useState(false);
-  const texts = useRef({});
-  const pageRef = useRef(null);
+  // Page search: every section registers its own text, then filters and highlights as you type.
+  const { query, setQuery, needle, matched, total, register, pageRef } = useRunbookSearch();
   const hash = useLocation({ select: (location) => location.hash });
-  const needle = query.trim().toLowerCase();
-
-  const register = useCallback((id, text) => {
-    texts.current[id] = text;
-  }, []);
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
 
   // A palette result arrives as a hash: scroll to that section and flash it briefly.
   useEffect(() => {
     if (!hash) return;
+    setQuery("");
     const target = document.getElementById(hash.replace("#", ""));
     if (!target) return;
     target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -148,27 +138,59 @@ function ArchitecturePage() {
   const blocked = tests.filter((t) => t.status === "BLOCKED").length;
   const notRun = tests.filter((t) => t.status === "NOT RUN").length;
 
-  return (
-    <div className="space-y-6">
+  const body = (
+    <div ref={pageRef} className="space-y-6">
       <PageHeader
         title="Architecture & runbook"
         subtitle="The project notebook: what is built, how access is enforced, what has been tested, and what still needs a human."
       />
 
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search this page"
+          aria-label="Search this page"
+          className="h-10 w-full rounded-md border border-input bg-card pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        {query ? (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+      {needle ? (
+        <p className="text-sm text-muted-foreground">
+          {matched ? matched.size : 0} of {total} sections match “{query.trim()}”
+        </p>
+      ) : null}
+      {needle && matched && matched.size === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title="No sections match that search"
+          message="Try a shorter word, or clear the box to see the whole runbook again."
+        />
+      ) : null}
+
       <Section id="what" title="What the app does">
         <WhatTheAppDoes />
       </Section>
 
-      <section id="purpose" className="scroll-mt-20">
-        <h2 className="text-lg font-semibold tracking-tight">Purpose</h2>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{mission}</p>
-        <p className="mt-2 text-sm text-muted-foreground">Built {buildInfo.builtAt}.</p>
-      </section>
+      <Section id="purpose" title="Purpose" hint={mission}>
+        <p className="text-sm text-muted-foreground">Built {buildInfo.builtAt}.</p>
+      </Section>
 
       <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav className="hidden lg:block">
           <ul className="sticky top-20 space-y-1 text-sm">
-            {SECTIONS.map(([id, label]) => (
+            {(needle && matched ? SECTIONS.filter(([id]) => matched.has(id)) : SECTIONS).map(([id, label]) => (
               <li key={id}>
                 <a href={`#${id}`} className="block rounded px-2 py-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
                   {label}
@@ -573,5 +595,11 @@ function ArchitecturePage() {
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <RunbookSearchContext.Provider value={{ register, query, matched }}>
+      {body}
+    </RunbookSearchContext.Provider>
   );
 }

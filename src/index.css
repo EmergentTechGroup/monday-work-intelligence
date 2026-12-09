@@ -97,3 +97,9 @@
     @apply font-heading;
   }
 }
+
+/* Matches marked by the runbook page search, painted by the browser's highlight layer. */
+::highlight(runbook-match) {
+  background-color: hsl(var(--primary) / 0.22);
+  color: inherit;
+}
