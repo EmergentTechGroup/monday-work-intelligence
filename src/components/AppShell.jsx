@@ -9,9 +9,9 @@ const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/today", label: "Today", icon: Sun },
   { to: "/items", label: "Work items", icon: ListChecks },
-  { to: "/import-plan", label: "Import a plan", icon: Upload },
   { to: "/agent", label: "Ask the agent", icon: Sparkles },
   { to: "/operations", label: "Integrations & operations", icon: Activity },
+  { to: "/import-plan", label: "Import a plan", icon: Upload },
   { to: "/architecture", label: "Architecture & runbook", icon: BookOpen },
 ];
 
