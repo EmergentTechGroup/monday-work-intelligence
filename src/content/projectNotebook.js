@@ -45,7 +45,7 @@ export const capabilityMatrix = [
   {
     area: "Base44 authentication & user management",
     status: "Available and verified",
-    evidence: "Gated routes redirect to sign-in; App Users page manages the admin/user roles used by the entity rules.",
+    evidence: "Gated routes redirect to sign-in; the Base44 dashboard's App Users page manages the admin/user roles used by the entity rules.",
   },
   {
     area: "Entity access rules (RLS)",

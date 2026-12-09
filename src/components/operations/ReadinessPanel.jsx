@@ -54,7 +54,7 @@ export default function ReadinessPanel({ health = [], latestRun, state, user, de
           sub="Auth0 SSO (OIDC)"
           badge={<ReadinessBadge tone="good">Connected</ReadinessBadge>}
           fact={`Signed in as ${user?.email || "—"} · role ${user?.role || "—"}`}
-          next="Next: roles live on the user record; an admin can change them from App Users."
+          next="Next: roles live on the user record; an admin can change them from App Users in the Base44 dashboard."
         />
 
         <ReadinessRow

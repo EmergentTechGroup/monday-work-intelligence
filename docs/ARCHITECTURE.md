@@ -65,7 +65,7 @@ sequenceDiagram
 | Page routes (`_authed` layout) | `ensureQueryData(authQuery)` in `beforeLoad` | Redirect to `/login` with `returnTo`; a signed-in account that is not registered gets the not-registered screen |
 | Server functions | `requireUser` middleware calls `auth.me()` | 401 Unauthorized |
 | `/api/sync-monday` | `requireUserRoute`, then role must be `admin` | 401 anonymous, 403 for a non-admin |
-| `listUsers` function (Users page) | `auth.me()` from the caller's token, then role must be `admin`; only then a service-role read of the user list, returning `id`, `full_name`, `email`, `role` and `teams` and nothing else | 401 anonymous, 403 for a non-admin (the page shows "Only an admin can see the user list.") |
+| `listUsers` function (admin tooling; no page calls it) | `auth.me()` from the caller's token, then role must be `admin`; only then a service-role read of the user list, returning `id`, `full_name`, `email`, `role` and `teams` and nothing else | 401 anonymous, 403 for a non-admin |
 | Entity reads | Access rule per entity: `WorkItem`, `Board` and `RiskSnapshot` need role `admin` or a team in the caller's `User.teams`; shared operational rows need role `admin` or `user`; logs and briefs need `admin` | Anonymous reads are refused by the platform; a member sees only their teams' work records |
 | Entity writes | Access rule: role `admin`, except a member's own `PlanUpload` and `ProposedItem` rows | A member can read but not create, edit or delete synced records (verified with a member account) |
 
@@ -197,7 +197,7 @@ Sixteen entities, each a JSON schema in `base44/entities/` with its own access r
 | `ProposedItem` | One row confirmed from an imported plan (name, due date, hours, owner role, dependency); never written to Monday.com | The importing member or admin | Creator and admins |
 | `AvatarSession` | One video conversation: provider conversation id and timings; no key or transcript | `createAvatarSession`, `endAvatarSession` | Creator and admins |
 | `VoiceSession` | One voice assistant call: owner and timings, so nobody can end someone else's call | Voice server functions | Creator and admins |
-| `User` | Platform user with role `admin` or `user`, and `teams` | Base44 (App Users); only an admin can change `teams` | Platform rules; the Users page reads it through the admin-checked `listUsers` function, because listing User records is not open to every browser session |
+| `User` | Platform user with role `admin` or `user`, and `teams` | Base44 (App Users); only an admin can change `teams` | Platform rules. The app has no user page: people, roles and teams are managed in the Base44 dashboard (App Users); the admin-checked `listUsers` function remains for admin tooling |
 
 Access rules differ by entity. `WorkItem`, `Board` and `RiskSnapshot` are readable by admins and by members whose `User.teams` contains the record's team. `SyncRun`, `IntegrationHealth`, `DeploymentEvent` and `WeatherReading` are readable by admin and user. `WhatsAppMessage`, `MorningBrief`, `BriefingRun` and `AiCache` are admin only. `AvatarSession`, `VoiceSession`, `PlanUpload` and `ProposedItem` are readable by their creator and admins. Create, update and delete are admin only, except that a member can create `PlanUpload` and `ProposedItem` rows and edit or delete their own. Only an admin can change `User.teams`. `githubWebhook` writes with the service-role client, which is why its own gate matters.
 
