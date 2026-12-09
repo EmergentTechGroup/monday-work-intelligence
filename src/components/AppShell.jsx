@@ -1,19 +1,11 @@
 import { useState } from "react";
 import { Link, Outlet } from "@tanstack/react-router";
-import { Activity, BookOpen, LayoutDashboard, ListChecks, Menu, Sparkles, Sun, Upload, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { NAV } from "@/lib/navigation";
 import { useSourceMode } from "@/lib/useSourceMode";
 import SourceBadge from "@/components/SourceBadge";
+import GlobalSearch from "@/components/search/GlobalSearch";
 import UserMenu from "@/components/UserMenu";
-
-const NAV = [
-  { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/today", label: "Today", icon: Sun },
-  { to: "/items", label: "Work items", icon: ListChecks },
-  { to: "/agent", label: "Ask the agent", icon: Sparkles },
-  { to: "/operations", label: "Integrations & operations", icon: Activity },
-  { to: "/import-plan", label: "Import a plan", icon: Upload },
-  { to: "/architecture", label: "Architecture & runbook", icon: BookOpen },
-];
 
 function NavList({ onNavigate }) {
   return (
@@ -93,7 +85,8 @@ export default function AppShell() {
             detail={mixed ? "mixed sources" : undefined}
             className="hidden sm:inline-flex"
           />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <GlobalSearch />
             <UserMenu />
           </div>
         </header>

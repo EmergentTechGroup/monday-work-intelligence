@@ -1,8 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, CircleSlash } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { AlertTriangle, CheckCircle2, CircleSlash, SearchX, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
+import EmptyState from "@/components/states/EmptyState";
+import HighlightText from "@/components/search/Highlight";
 import DataTable from "@/components/notebook/DataTable";
 import StatusPill from "@/components/notebook/StatusPill";
 import {
@@ -71,11 +74,29 @@ const SECTIONS = [
   ["hardening", "Limitations & hardening"],
 ];
 
+// Shared by the page's own search: each section registers its text, and hides when it does not match.
+const RunbookSearchContext = createContext({ register: () => {}, query: "", matched: null });
+
 function Section({ id, title, children, hint }) {
+  const { register, query, matched } = useContext(RunbookSearchContext);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (ref.current) register(id, ref.current.textContent || "");
+  }, [id, register]);
+
+  if (matched && !matched.has(id)) return null;
+
   return (
-    <section id={id} className="scroll-mt-20">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      {hint ? <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{hint}</p> : null}
+    <section id={id} ref={ref} className="scroll-mt-20">
+      <h2 className="text-lg font-semibold tracking-tight">
+        <HighlightText text={title} query={query} />
+      </h2>
+      {hint ? (
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          <HighlightText text={hint} query={query} />
+        </p>
+      ) : null}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -94,6 +115,34 @@ function ArchitecturePage() {
   const liveDataset = counts
     ? `Live Monday.com dataset: ${counts.boards} ${counts.boards === 1 ? "board" : "boards"} and ${counts.items} ${counts.items === 1 ? "item" : "items"} read from the synced records, with a provenance badge derived from stored rows`
     : "Live Monday.com dataset: reading the board and item counts from the synced records";
+
+  // Page search: each section registers its own text, then filters and highlights as you type.
+  const [query, setQuery] = useState("");
+  const [ready, setReady] = useState(false);
+  const texts = useRef({});
+  const pageRef = useRef(null);
+  const hash = useLocation({ select: (location) => location.hash });
+  const needle = query.trim().toLowerCase();
+
+  const register = useCallback((id, text) => {
+    texts.current[id] = text;
+  }, []);
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
+  // A palette result arrives as a hash: scroll to that section and flash it briefly.
+  useEffect(() => {
+    if (!hash) return;
+    const target = document.getElementById(hash.replace("#", ""));
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    const flash = ["bg-accent", "ring-2", "ring-primary/40", "rounded-lg"];
+    target.classList.add(...flash);
+    const timer = setTimeout(() => target.classList.remove(...flash), 1800);
+    return () => clearTimeout(timer);
+  }, [hash]);
 
   const passed = tests.filter((t) => t.status === "PASS").length;
   const blocked = tests.filter((t) => t.status === "BLOCKED").length;
