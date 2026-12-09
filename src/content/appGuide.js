@@ -169,6 +169,34 @@ export const apiCalls = [
     credential: "Platform credits",
     limit: "JSON response schema, 2000 character clip, cited ids only",
   },
+  {
+    call: "Tavus video conversation",
+    endpoint: "https://tavusapi.com/v2/conversations",
+    caller: "createAvatarSession and endAvatarSession functions, signed-in callers only",
+    credential: "TAVUS_API_KEY, server side",
+    limit: "One session per person per minute; the key never reaches the browser",
+  },
+  {
+    call: "Briefing email",
+    endpoint: "SendEmail integration, called from the Monday briefing route",
+    caller: "Monday Briefing workflow or an admin, sent to admins only",
+    credential: "Platform credits",
+    limit: "One row per admin; a send counts only when SendEmail confirms success",
+  },
+  {
+    call: "Morning brief speech",
+    endpoint: "GenerateSpeech integration, called from createMorningBrief",
+    caller: "Morning Brief workflow, admin-only result",
+    credential: "Platform credits",
+    limit: "Turns the written brief into audio; the brief text itself comes from the computed numbers",
+  },
+  {
+    call: "Plan extraction",
+    endpoint: "ExtractDataFromUploadedFile integration, called from the plan import server code",
+    caller: "Import a plan, after a verified upload by a signed-in user",
+    credential: "Platform credits",
+    limit: "The result is shown as reviewable rows before any proposed items are stored",
+  },
 ];
 
 export const apiCallsNote =
@@ -259,8 +287,8 @@ export const howToVerify = [
   },
   {
     requirement: "Roles",
-    where: "App Users, plus Roles & access above",
-    expect: "A member reads and is refused every write.",
+    where: "Base44 dashboard, App Users, plus Roles & access above",
+    expect: "A member reads only their teams' work and is refused writes to synced work data; their own plan uploads stay editable.",
   },
   {
     requirement: "Deployments",
@@ -271,5 +299,40 @@ export const howToVerify = [
     requirement: "Loading, empty and error states",
     where: "Any list",
     expect: "Skeletons while loading, a next step when empty, and Retry when a read fails.",
+  },
+];
+export const pagesIntro =
+  "Seven pages sit in the sidebar, in this order. People and roles are managed in the Base44 dashboard under App Users; the app has no Users page, and /users returns to Overview.";
+
+export const searchGuide = [
+  "Search button in the top bar, or Cmd+K (Ctrl+K on Windows and Linux): one palette over the pages, the sections of this Architecture & runbook page, and your work items. Choosing a section opens this page at that section.",
+  "Search this page, at the top of this page: filters the sections as you type, shows how many match, and highlights the matched words.",
+];
+
+export const scheduleRows = [
+  {
+    workflow: "Monday Sync (every 15 min)",
+    when: "Every 15 minutes, America/New_York",
+    does: "Calls /api/sync-monday: the read-only sync of boards and items, recorded as one SyncRun.",
+  },
+  {
+    workflow: "Risk Radar Snapshot",
+    when: "Daily at 7:00 AM, America/New_York",
+    does: "Calls /api/risk-snapshot: rebuilds the risk radar for each board.",
+  },
+  {
+    workflow: "Morning Brief",
+    when: "Daily at 7:05 AM, America/New_York",
+    does: "Calls /api/morning-brief: writes and voices the morning brief, which stays admin-only.",
+  },
+  {
+    workflow: "Monday Briefing",
+    when: "Mondays at 8:00 AM, America/New_York",
+    does: "Calls /api/monday-briefing: emails the headline and top five items to admins and stores a BriefingRun.",
+  },
+  {
+    workflow: "Record Publish",
+    when: "When the app is published",
+    does: "Calls /api/record-publish: stores a deployment event shown under Recent deployments.",
   },
 ];

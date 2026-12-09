@@ -36,6 +36,7 @@ import HowToVerify from "@/components/runbook/HowToVerify";
 import KnownLimits from "@/components/runbook/KnownLimits";
 import OutsideData from "@/components/runbook/OutsideData";
 import SystemDiagram from "@/components/runbook/SystemDiagram";
+import PagesAndSchedules from "@/components/runbook/PagesAndSchedules";
 import WhatTheAppDoes from "@/components/runbook/WhatTheAppDoes";
 import ciWorkflow from "@/content/ci-workflow.yml?raw";
 
@@ -51,6 +52,8 @@ export const Route = createFileRoute("/_authed/architecture")({
 
 const SECTIONS = [
   ["what", "What the app does"],
+  ["purpose", "Purpose"],
+  ["pages", "Pages, search & schedules"],
   ["status", "Status summary"],
   ["attention", "Needs attention rule"],
   ["capabilities", "Capability matrix"],
@@ -61,15 +64,15 @@ const SECTIONS = [
   ["outside", "Outside data"],
   ["lifecycle", "Data lifecycle"],
   ["failures", "Failure handling"],
-  ["agent", "Agent design & evaluation"],
+  ["agent", "Agent design & evaluation set"],
   ["whatsapp", "WhatsApp channel"],
   ["secrets", "Secrets"],
   ["features", "Feature checklist"],
   ["tests", "Test report"],
   ["runbooks", "Setup runbooks"],
-  ["deploy", "Deploy webhook"],
+  ["deploy", "Deploy webhook & CI/CD"],
   ["verify", "How to verify"],
-  ["walkthrough", "Walkthrough"],
+  ["walkthrough", "12-minute walkthrough"],
   ["manual", "Manual actions required"],
   ["limits", "Known limits"],
   ["hardening", "Limitations & hardening"],
@@ -210,6 +213,10 @@ function ArchitecturePage() {
         </nav>
 
         <div className="space-y-8">
+          <Section id="pages" title="Pages, search & schedules" hint="The sidebar, how to search, and what runs on a schedule.">
+            <PagesAndSchedules />
+          </Section>
+
           <Section id="status" title="Status summary" hint={scope.goal}>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
@@ -307,8 +314,10 @@ function ArchitecturePage() {
               </li>
               <li className="rounded-lg border border-border bg-card p-3">
                 <span className="font-medium">3. Service-role client (narrow).</span> Used only in server code that sits
-                behind an admin check or an ownership check: the sync writer, the snapshot and brief builders, the
-                avatar sessions, and the plan extraction that follows a verified upload. No chat or page read uses it.
+                behind an admin check, an ownership check or a verified signature: the sync writer, the snapshot and
+                brief builders, the avatar sessions, the plan extraction that follows a verified upload, the
+                signature-checked GitHub webhook, and the agent's answer cache. No chat or page read of work records
+                uses it.
               </li>
               <li className="rounded-lg border border-border bg-card p-3">
                 <span className="font-medium">4. External calls.</span> monday.com, Nager.Date and Open-Meteo are called
