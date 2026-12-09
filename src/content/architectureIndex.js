@@ -8,10 +8,14 @@ import {
   howToVerify,
   knownLimits,
   outsideData,
+  pagesIntro,
+  scheduleRows,
+  searchGuide,
   secretRows,
   secretsNote,
 } from "@/content/appGuide";
 import * as notebook from "@/content/projectNotebook";
+import { NAV } from "@/lib/navigation";
 
 /** Every string inside a value, so a section is searchable without copying its copy. */
 const flatten = (value, out = []) => {
@@ -36,6 +40,12 @@ export const ARCHITECTURE_SECTIONS = [
     subheadings: ["Today shows what needs attention", "An item opens in a panel", "Ask the agent", "Drafts to copy"],
   },
   { id: "purpose", title: "Purpose", body: text(notebook.mission, notebook.buildInfo), subheadings: [] },
+  {
+    id: "pages",
+    title: "Pages, search & schedules",
+    body: text(pagesIntro, NAV.map((page) => [page.label, page.description]), searchGuide, scheduleRows),
+    subheadings: ["Sidebar order", "Search", "Scheduled workflows"],
+  },
   {
     id: "status",
     title: "Status summary",
