@@ -218,8 +218,8 @@ export const knownLimits = [
     where: "Ask the agent, Chat on WhatsApp; the readiness row states the same.",
   },
   {
-    limit: "GitHub rulesets are reported, not enforced",
-    meaning: "The workflow reports collaborators, branch protection and rulesets; it cannot change them on this GitHub plan.",
+    limit: "The CI workflow reports merge rules; GitHub enforces them",
+    meaning: "The access report lists collaborators, branch protection and rulesets but cannot change them. The main-protection ruleset enforces them on main: a pull request with a passing Lint and build check, no force pushes and no branch deletion, with the Base44 Builder sync exempt.",
     where: "The access and merge report posted on each pull request.",
   },
   {
