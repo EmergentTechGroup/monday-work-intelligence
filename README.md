@@ -73,3 +73,9 @@ There is no `index.html`: the HTML document is rendered on the server from `src/
 - **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so per-user pages use `ssr: false`. See **Adding Authentication** in `AGENTS.md`.
 - **AI** runs on the Base44 AI gateway with no API key, billed to the app's AI credits (`src/lib/ai.server.js`).
 - **Caching**: the platform caches only what a route opts into via `headers()`. Everything else is served fresh.
+
+## License
+
+Copyright (c) 2026 Emergent Tech Group. All rights reserved. This is proprietary software, not open source: viewing it on GitHub is permitted, but copying, modifying, distributing or using it requires prior written permission. See [`LICENSE`](LICENSE).
+
+This project is independent and is not affiliated with, endorsed by, or sponsored by Base44 or monday.com. Product names are trademarks of their respective owners.
