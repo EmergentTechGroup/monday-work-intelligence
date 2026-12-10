@@ -5,7 +5,7 @@ import { fmtDateTime, fmtRelative } from "@/lib/format";
 import { forecastSourceLabel } from "@/lib/outside";
 
 const GITHUB_NOTE =
-  "Pull requests get an access and merge report. Branch protection and rulesets are reported, not enforced, on this GitHub plan.";
+  "Pull requests get an access and merge report. The main-protection ruleset requires a pull request and a passing Lint and build check on main.";
 
 export default function ReadinessPanel({ health = [], latestRun, state, user, deploys = [], outside }) {
   const monday = health.find((record) => record.service.startsWith("Monday.com"));

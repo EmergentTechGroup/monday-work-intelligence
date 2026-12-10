@@ -90,7 +90,7 @@ export const capabilityMatrix = [
   {
     area: "GitHub sync & Actions",
     status: "Available and verified",
-    evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected. The CI workflow (verify, access-report, notify-base44) runs on pushes and pull requests, run #6 succeeded on 2026-12-02, and its signed webhook to /functions/githubWebhook is storing deploy events.",
+    evidence: "The public repository EmergentTechGroup/monday-work-intelligence is connected, and its main branch is protected by the main-protection ruleset. The CI workflow (verify, access-report, notify-base44) runs on pushes and pull requests, run #6 succeeded on 2026-12-02, and its signed webhook to /functions/githubWebhook is storing deploy events.",
   },
   {
     area: "Live voice assistant (Base44 voice)",
@@ -239,7 +239,7 @@ export const features = [
   { id: "F15", priority: "P1", title: "Scheduled sync every 15 minutes alongside the admin button", acceptance: "A scheduled workflow syncs every 15 minutes; an admin can still trigger a sync immediately.", status: "NOT RUN", evidence: "Workflow 'Monday Sync (every 15 min)' was created active (cron */15 * * * *, America/New_York) calling /api/sync-monday, which requires an admin caller. That route was invoked directly and returned success with 0 inserted, 0 updated, 3 skipped, so the code the schedule runs is verified; only an unattended firing is still unobserved." },
   { id: "F11", priority: "P2", title: "SSO (Auth0 OIDC)", acceptance: "Round-trip sign-in with a test account.", status: "PASS", evidence: "Auth0 tenant dev-4rojw181dv1yyb5j over OIDC; a test account completed the round-trip sign-in on 2026-12-02." },
   { id: "F12", priority: "P2", title: "WhatsApp agent channel", acceptance: "One inbound message over the agent path, answered in the same words as the in-app chat.", status: "NOT RUN", evidence: "The native channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent. The channel is closed to anonymous senders (allow_anonymous_access is off) and its reads run as the linked account." },
-  { id: "F13", priority: "P3", title: "GitHub private repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "PASS", evidence: "The private repository EmergentTechGroup/monday-work-intelligence is connected and CI run #6 succeeded on 2026-12-02; the workflow's signed webhook is storing deploy events." },
+  { id: "F13", priority: "P3", title: "GitHub repo sync + PR checks", acceptance: "A pull request runs the workflow and reports a real result.", status: "PASS", evidence: "The repository EmergentTechGroup/monday-work-intelligence is connected and CI run #6 succeeded on 2026-12-02; the workflow's signed webhook is storing deploy events." },
   { id: "F14", priority: "P0", title: "In-app architecture, runbook and test report", acceptance: "Every claim on the page matches a configured state or a recorded test.", status: "PASS", evidence: "Page renders 8 tables from this module; blocked states match the operations view." },
 ];
 
@@ -271,7 +271,7 @@ export const tests = [
   { id: "T29", name: "Deploy webhook refuses a wrong shared secret", expected: "A POST with a wrong X-Webhook-Secret answers 401 and stores nothing.", observed: "POST to https://monday-work-wise.base44.app/functions/githubWebhook with a wrong X-Webhook-Secret and no session answered 401 'Invalid webhook secret.' and created no DeploymentEvent (the store holds none). A plain GET answers 405 'Use POST.' from the function itself.", status: "PASS", date: "2026-12-02" },
   { id: "T32", name: "A repeated delivery is not stored twice", expected: "The same Meta message id arriving again stores no second row.", observed: "Re-sending the same message id returned 200 with processed 0 and the store still held exactly one row for it, so a Meta retry cannot duplicate the conversation.", status: "PASS", date: "2026-12-02" },
   { id: "T33", name: "SSO round trip through Auth0 OIDC", expected: "Continue with Auth0 SSO signs a test account in and returns to the app.", observed: "Tenant dev-4rojw181dv1yyb5j over OIDC; the test account completed the round trip and landed on the app on 2026-12-02.", status: "PASS", date: "2026-12-02" },
-  { id: "T34", name: "GitHub CI and deploy webhook", expected: "The workflow runs on the private repository and its signed push reaches the app.", observed: "CI run #6 succeeded on 2026-12-02, and pushes to main are stored as deployment events (latest 2026-12-02 18:30Z).", status: "PASS", date: "2026-12-02" },
+  { id: "T34", name: "GitHub CI and deploy webhook", expected: "The workflow runs on the repository and its signed push reaches the app.", observed: "CI run #6 succeeded on 2026-12-02, and pushes to main are stored as deployment events (latest 2026-12-02 18:30Z).", status: "PASS", date: "2026-12-02" },
   { id: "T35", name: "Outside API read is cached and falls back", expected: "A reading younger than 30 minutes is served from the store; a failure after one retry returns the saved reading with its timestamp, and an error appears only when nothing is stored.", observed: "The reading is now read on the server, stored on success and served from the store while it is younger than 30 minutes; a failure after the single retry returns that stored reading with a Last updated timestamp, and an error is returned only when nothing is stored. Open-Meteo answered HTTP 200 during this check, so the failure branch has not been observed live yet.", status: "NOT RUN", date: "2026-12-02" },
 ];
 
@@ -310,12 +310,12 @@ export const runbooks = [
   {
     title: "GitHub repository, review and checks",
     steps: [
-      "The private repository EmergentTechGroup/monday-work-intelligence is connected through the platform's GitHub connection (two-way sync; merge to main brings changes back).",
-      "Verify the repository is private. This build never changes visibility.",
+      "The public repository EmergentTechGroup/monday-work-intelligence is connected through the platform's GitHub connection (two-way sync; merge to main brings changes back).",
+      "Check the main-protection ruleset on main: a pull request with a passing Lint and build check is required, force pushes and branch deletion are blocked, and the Base44 Builder sync is exempt so it can push app changes.",
       "Save the YAML below as .github/workflows/ci.yml on a feature branch and open a pull request: verify, access-report and its one comment should appear.",
-      "Add the repository secrets BASE44_DEPLOY_WEBHOOK_URL (the function URL, not an /api/ path) and BASE44_WEBHOOK_SECRET (and ACCESS_REPORT_TOKEN if the collaborator and branch-protection reads must work).",
+      "Add the repository secret BASE44_WEBHOOK_SECRET, equal to the app's GITHUB_WEBHOOK_SECRET (and ACCESS_REPORT_TOKEN if the collaborator and branch-protection reads must work). The webhook URL is written in ci.yml, so it needs no secret.",
       "Merge to main, then confirm the notify-base44 job ran and the push appears under Recent deployments on Integrations & operations.",
-      "Read the ruleset line in the access report on the pull request: it reports whether main requires a pull request, one approval and passing checks. The workflow reports rulesets and cannot enforce them on this GitHub plan.",
+      "Read the ruleset line in the access report on the pull request. The report only describes the rules; GitHub enforces them through the main-protection ruleset.",
     ],
     note: "The workflow is committed in the repository at .github/workflows/ci.yml and CI run #6 succeeded on 2026-12-02. GitHub holds source, docs and workflows; it does not hold secrets, Base44 configuration or database records - those need a separate export.",
   },
@@ -337,14 +337,9 @@ export const deployWebhook = {
       used: "Key for the X-Hub-Signature-256 HMAC over the exact request body: a missing or wrong signature answers 401, an unset secret answers 503.",
     },
     {
-      name: "BASE44_DEPLOY_WEBHOOK_URL",
-      where: "GitHub repository secret",
-      used: "The URL the notify-base44 job POSTs to.",
-    },
-    {
       name: "BASE44_WEBHOOK_SECRET",
       where: "GitHub repository secret",
-      used: "Signs the request body; it must equal GITHUB_WEBHOOK_SECRET. When either is unset the job skips.",
+      used: "Signs the request body; it must equal GITHUB_WEBHOOK_SECRET. When it is unset the job skips with a log line.",
     },
     {
       name: "ACCESS_REPORT_TOKEN",
@@ -354,7 +349,7 @@ export const deployWebhook = {
   ],
   steps: [
     "A pull request to main runs verify (npm ci, a non-blocking lint and a blocking build) and access-report, which posts one 'Access & merge policy report' comment and updates it on each push.",
-    "A push to main runs verify, then notify-base44 POSTs {repo, sha, actor, message} with X-Hub-Signature-256 (an HMAC of the exact body, keyed with the shared secret) and X-GitHub-Delivery (run-<run id>-<attempt>).",
+    "A push to main runs verify, then notify-base44 POSTs {repo, sha, actor, message} with X-Hub-Signature-256 (an HMAC of the exact body, keyed with the shared secret) and X-GitHub-Delivery (<run id>-<attempt>, reused by curl's retries).",
     "The githubWebhook function recomputes that HMAC and answers 401 on a missing or wrong signature, 503 when the secret is unset, and 400 without a delivery id.",
     "A delivery that already has a row answers 200 with duplicate:true and stores nothing; a new one is stored as one DeploymentEvent (delivery id, repo, sha, actor, message, received_at) and listed under Recent deployments on Integrations & operations.",
   ],
@@ -449,7 +444,7 @@ export const demoScript = [
   {
     step: "9. GitHub",
     click: "Architecture & runbook: Setup runbooks, GitHub repository, review and checks, then Deploy webhook & CI/CD.",
-    say: "The private repository is connected and CI run #6 is green; the workflow also posts a signed deploy event back to this app.",
+    say: "The public repository is connected, main is protected by a ruleset that requires a pull request and a passing CI check, and every push to main posts a signed deploy event back to this app.",
     expect: "Workflow YAML, the runbook note and the explicit backup boundary.",
     ifFails: "Read the backup distinction: source and docs only, no secrets or records.",
   },
@@ -468,8 +463,8 @@ export const manualActions = [
   { what: "SSO through Auth0", where: "Auth0 tenant plus Settings > Authentication", confirm: "Done 2026-12-02: a test account completed the round-trip sign-in." },
   { what: "WhatsApp channel", where: "Ask the agent, Chat on WhatsApp", confirm: "WhatsApp opens with the activation code; the first message links that chat to the signed-in account." },
   { what: "One linked WhatsApp chat answering from a member's own teams", where: "A phone with WhatsApp and a registered app user", confirm: "The first message links the chat, and the answer never names another team's board or owner." },
-  { what: "GitHub repository connection", where: "Platform GitHub connection for the private EmergentTechGroup/monday-work-intelligence repo", confirm: "Done 2026-12-02: CI run #6 succeeded and deploy events arrive." },
-  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_DEPLOY_WEBHOOK_URL (https://monday-work-wise.base44.app/functions/githubWebhook) and BASE44_WEBHOOK_SECRET", confirm: "Done: pushes to main appear under Recent deployments on Integrations & operations." },
+  { what: "GitHub repository connection", where: "Platform GitHub connection for the public EmergentTechGroup/monday-work-intelligence repo", confirm: "Done 2026-12-02: CI run #6 succeeded and deploy events arrive." },
+  { what: "Deploy webhook secrets (GitHub side)", where: "Repo Settings > Secrets: BASE44_WEBHOOK_SECRET (the webhook URL https://monday-work-wise.base44.app/functions/githubWebhook is written in ci.yml)", confirm: "Done: pushes to main appear under Recent deployments on Integrations & operations." },
   { what: "Publish the app", where: "Publish button in the editor", confirm: "Done: the published URL loads the same app." },
 ];
 
@@ -483,7 +478,7 @@ export const limitations = {
     "MONDAY_API_TOKEN is set and the 15-minute sync runs with it. Repeat-sync idempotency is verified; Monday rate-limit behaviour is still unexercised.",
     "Auth0 OIDC is configured and a test round trip succeeded; re-test after any Auth0 application change.",
     "The native WhatsApp channel is offered from Ask the agent with Chat on WhatsApp; no chat has been linked from a phone yet, so the first message is still to be sent.",
-    "The private repository is connected and CI run #6 succeeded.",
+    "The public repository is connected, CI runs on every pull request and push to main, and the main-protection ruleset enforces pull requests and a passing check.",
   ],
   unfinished: [
     "Team isolation covers boards, work items and risk snapshots. The portfolio-wide morning brief stays admin-only, and a team is a fixed list on the user, set by an admin.",
