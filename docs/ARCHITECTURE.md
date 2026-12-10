@@ -4,7 +4,7 @@ A Base44 app that syncs Monday.com work items, answers questions about them with
 
 - Live URL: https://monday-work-wise.base44.app (published, invite-only; every page needs sign-in)
 - App runtime: TanStack Start app on Base44 (file routes, server functions behind `requireUser`, five admin-only server routes: `/api/sync-monday`, `/api/monday-briefing`, `/api/morning-brief`, `/api/risk-snapshot`, `/api/record-publish`)
-- Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature; `workAgent`, `outsideContext`, `getWhatsAppLink`, `createAvatarSession` and `endAvatarSession` for signed-in callers; `buildRiskSnapshot`, `createMorningBrief` and `listUsers` for admins only
+- Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature; `workAgent`, `outsideContext`, `getWhatsAppLink`, `createAvatarSession` and `endAvatarSession` for signed-in callers; `buildRiskSnapshot`, `createMorningBrief`, `listUsers`, `getBriefingAudio` and `getBriefingWhatsAppLink` for admins only
 - Identity: Auth0 OIDC configured as Base44 manual SSO; roles `admin` and `user`
 - Data store: Base44 entities with per-entity access rules (work records readable by team; create, update, delete: admin, except a member's own plan uploads)
 - Outside services: Monday.com GraphQL (read-only), Nager.Date (US public holidays), Open-Meteo with a National Weather Service fallback (forecast), Base44 AI gateway (`InvokeLLM`), GitHub
@@ -127,6 +127,16 @@ Access on the channel is bound to the account, not the number:
 - The first message carries the activation code from Chat on WhatsApp; that message links the chat to the signed-in account and the role it already holds.
 - Every answer is read with that account's own client, so the team read rule decides the record set before the model sees it: an admin reads every team, a member only the teams on their user record.
 - No chat path reads with the service role, so the portfolio briefs and the WhatsApp message log stay admin-only.
+
+### Morning brief audio on WhatsApp
+
+WhatsApp only lets the assistant reply to someone who has messaged it, so the app never pushes the audio into a chat. The **Today's briefing audio on WhatsApp** card on Ask the agent (linked from **Get this on WhatsApp** under the Today player) works the other way round:
+
+1. The person scans the QR code and sends the code once, which links their WhatsApp chat to their account.
+2. **Send to WhatsApp** calls `getBriefingWhatsAppLink`. It checks the caller is signed in (401) and an admin (403, because `MorningBrief` is admin-only), that a brief exists (404), and that the caller has a WhatsApp conversation with the assistant (409, "Scan the QR code on this page and send the code first"). It lists only the caller's own conversations and never returns the phone number on them. On success it returns a `wa.me` link to the assistant's number with "Send me today's briefing audio" typed.
+3. The person taps send in WhatsApp. The assistant calls its `getBriefingAudio` tool, which reads the newest `MorningBrief` with the linked account's own client, and replies in that chat with the saved MP3 link (a public Base44 media URL from `GenerateSpeech`).
+
+Because the request comes from the phone, the reply window is always open and the audio only reaches the chat linked to that account. Nothing is regenerated, so asking costs the usual WhatsApp message credits and no speech credits. A person can also just type the request in an already linked chat.
 
 The Operations readiness row describes the channel: Base44-managed number, activation code, 1 integration credit per message. Stored `WhatsAppMessage` rows are kept and remain readable by admins only.
 
