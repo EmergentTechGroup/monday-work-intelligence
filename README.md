@@ -1,16 +1,40 @@
 # Monday Work Intelligence
 
-Syncs monday.com work items, ranks what needs attention this week, answers questions with a read-only agent (in the app and over WhatsApp), and records CI deploys from GitHub. Architecture, access rules and error handling: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+[![CI](https://github.com/EmergentTechGroup/monday-work-intelligence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EmergentTechGroup/monday-work-intelligence/actions/workflows/ci.yml)
 
-## Platform: Base44 on TanStack Start
+Syncs [monday.com](https://monday.com) work items, ranks what needs attention this week, answers questions with a read-only agent (in the app and over WhatsApp), and records CI deploys from GitHub.
 
-A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
+Built on [Base44](https://base44.com) with [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript). Architecture, access rules and error handling: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Routes
+## What it does
 
-| Route | File |
+- **Sync**: pulls boards and items from monday.com every 15 minutes (read-only) into Base44 entities.
+- **Risk Radar**: a daily snapshot that scores each board and flags what is slipping.
+- **Morning brief**: a written and spoken summary of the week, generated every morning, which can also be sent to WhatsApp.
+- **Ask the agent**: a read-only assistant that answers from the synced data, in the app and on WhatsApp, with the caller's own access rules applied.
+- **Import a plan**: upload a plan and review proposed work items before anything is added.
+- **Operations**: sync history, integration health and recent deploys recorded by the CI webhook.
+- **Access**: sign-in through Auth0 (OIDC); work data is scoped to the user's team and operational data is admin-only.
+
+## Pages
+
+| Page | Route file |
 | --- | --- |
-| `/` and every page | `src/routes/_authed/*.jsx`: Overview, Today, Work items, Ask the agent, Import a plan, Integrations & operations, Architecture; all require sign-in. People and roles are managed in the Base44 dashboard (App Users) |
+| Overview, Today, Work items, Ask the agent, Import a plan, Integrations & operations, Architecture | `src/routes/_authed/*.jsx` (all require sign-in) |
+
+People and roles are managed in the Base44 dashboard under App Users.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/routes/` | File-based routes, server functions and raw HTTP routes (`src/routes/api/`) |
+| `src/components/`, `src/lib/` | UI components and shared client and server code |
+| `base44/entities/` | Entity schemas with their row-level access rules |
+| `base44/functions/` | Backend functions, including the signed `githubWebhook` |
+| `base44/workflows/` | Scheduled jobs (sync, Risk Radar, morning brief, Monday briefing) |
+| `docs/ARCHITECTURE.md` | System design, authentication and roles, data model, error handling |
+| `.github/workflows/ci.yml` | CI: lint, build, access report on pull requests, signed deploy notification on push to `main` |
 
 ## Run locally
 
@@ -21,6 +45,8 @@ base44 link    # one-time per clone
 base44 dev     # local backend + app together
 ```
 
+Other scripts: `npm run lint`, `npm run build`.
+
 ## Build and publish
 
 ```bash
@@ -30,15 +56,20 @@ base44 deploy         # or publish from the Base44 builder
 
 There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
 
+## Continuous integration and contribution flow
+
+- Pull requests to `main` run **Lint and build** and post an access and merge policy report as a PR comment.
+- Every push to `main` that builds sends a signed deploy event (HMAC-SHA256 in `X-Hub-Signature-256`) to the app's webhook, which stores it as a deployment event.
+- `main` is protected by a ruleset: changes land through a pull request with a passing **Lint and build** check, and force pushes and branch deletion are blocked. The Base44 Builder sync is exempt so it can push app changes.
+- Secrets (`MONDAY_API_TOKEN`, `GITHUB_WEBHOOK_SECRET`, and so on) live in Base44 or GitHub secrets, never in the repository. See the secrets inventory in the architecture doc.
+
 ## How the pieces fit
 
 - **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
-- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
+- **Server functions** (in `src/lib/server-fns.js`) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`.
 - **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
-- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
+- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions.
 - **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
-- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages**: `src/components/auth/` holds the pages (login, Auth0 SSO, register, password reset, MFA, MCP consent), and every page under `src/routes/_authed/` requires a signed-in user. See **Adding Authentication** in `AGENTS.md`.
-- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
-- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
-CI runs build checks and posts an access and merge policy report on every pull request.
+- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so per-user pages use `ssr: false`. See **Adding Authentication** in `AGENTS.md`.
+- **AI** runs on the Base44 AI gateway with no API key, billed to the app's AI credits (`src/lib/ai.server.js`).
+- **Caching**: the platform caches only what a route opts into via `headers()`. Everything else is served fresh.

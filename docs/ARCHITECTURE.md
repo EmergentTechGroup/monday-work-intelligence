@@ -142,12 +142,12 @@ The Operations readiness row describes the channel: Base44-managed number, activ
 
 ## GitHub CI/CD and deploy events
 
-The Base44 Builder GitHub App syncs the app's code to the private repository. `.github/workflows/ci.yml` runs on pull requests to `main` and on pushes to `main`, with `contents: read` by default and one concurrent run per ref.
+The Base44 Builder GitHub App syncs the app's code to this repository. `.github/workflows/ci.yml` runs on pull requests to `main` and on pushes to `main`, with `contents: read` by default and one concurrent run per ref.
 
 | Job | Runs on | What it does |
 | --- | --- | --- |
 | Lint and build | PR and push | `npm ci`, `npm run lint` (non-blocking), `npm run build` (blocking) |
-| Access and merge policy report | PR only | `github-script` posts or updates one PR comment listing collaborators and permissions, branch protection on `main`, rulesets, and reviewers on the PR. On this account plan the protection and rulesets APIs return 403 for a private repository and the report says not available on this plan |
+| Access and merge policy report | PR only | `github-script` posts or updates one PR comment listing collaborators and permissions, branch protection on `main`, rulesets, and reviewers on the PR. Reading branch protection and rulesets needs an Administration-read token (`ACCESS_REPORT_TOKEN`); without it the report says not available (HTTP 403 or 404) and still lists collaborators |
 | Notify Base44 of the deploy | Push to `main`, after Lint and build passes (`needs: [verify]`) | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Hub-Signature-256` (HMAC-SHA256 of the exact body) and `X-GitHub-Delivery` (`<run_id>-<run_attempt>`); `curl --retry 3 --retry-all-errors` (5 s apart, 20 s cap per attempt) reuses the same delivery id, so a replay is answered as a duplicate. The dedupe is check-then-insert on `delivery_id`, not a unique key, so two concurrent identical deliveries could both be stored. Skips with a log line when the secret is unset; fails the job when the response is still non-2xx after the retries |
 
 ```mermaid
@@ -166,7 +166,7 @@ sequenceDiagram
   U->>E: Recent deployments lists the latest 5 by received_at
 ```
 
-Pull request 1 exercised the flow: the build check passed and the access report listed the repository owner account as admin. A POST with the correct secret returned `200 {ok:true}`; a wrong secret returned 401. Branch protection and rulesets are not enforced on this plan, so merge rules are reported rather than enforced.
+Pull request 1 exercised the flow: the build check passed and the access report listed the repository owner account as admin. A POST with the correct secret returned `200 {ok:true}`; a wrong secret returned 401. The access report only reports merge rules; they are enforced by the `main-protection` ruleset on GitHub (pull request and a passing `Lint and build` check required, no force pushes, no branch deletion). The Base44 Builder sync is exempt from that ruleset so it can push app changes to `main`.
 
 ## Outside data source
 
@@ -247,7 +247,6 @@ Names and locations only; no value appears in this document or in the repository
 | `BASE44_WEBHOOK_SECRET` | GitHub repository secret | Sent by the notify job; must equal `GITHUB_WEBHOOK_SECRET` |
 | `ACCESS_REPORT_TOKEN` | GitHub repository secret (optional) | Token with Administration read for the access report; falls back to the workflow token |
 | `TAVUS_API_KEY` | Base44 app secret | `createAvatarSession` and `endAvatarSession`; read server-side only |
-
 | Auth0 client credentials | Base44 Settings, Authentication, SSO | Held by the platform for the OIDC code exchange; never in code or entities |
 
 No credential is needed for Open-Meteo, and the AI gateway is authenticated by the platform and billed to the app's AI credits. The deploy webhook URL is written in `ci.yml`, not stored as a secret. The Operations page shows only whether each secret exists, never its value.

@@ -137,31 +137,46 @@ jobs:
 
   notify-base44:
     name: Notify Base44 of the deploy
+    # Only a push to main is a deploy, and only a commit that built is worth reporting.
+    needs: [verify]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - name: POST the deploy event to the app webhook
+      - name: POST the signed deploy event to the app webhook
         env:
-          WEBHOOK_URL: ${{ secrets.BASE44_DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_URL: https://monday-work-wise.base44.app/functions/githubWebhook
+          # Must hold the same value as GITHUB_WEBHOOK_SECRET in the Base44 app's secrets.
           WEBHOOK_SECRET: ${{ secrets.BASE44_WEBHOOK_SECRET }}
+          # One id per run attempt: curl retries below reuse it, so the function dedupes replays.
+          DELIVERY_ID: ${{ github.run_id }}-${{ github.run_attempt }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
           MESSAGE: ${{ github.event.head_commit.message }}
-          # One delivery id per run attempt: a re-run is a new delivery, a retried request is not.
-          DELIVERY: run-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          if [ -z "$WEBHOOK_URL" ] || [ -z "$WEBHOOK_SECRET" ]; then
-            echo "BASE44_DEPLOY_WEBHOOK_URL or BASE44_WEBHOOK_SECRET is unset; skipping the notification."
+          set -euo pipefail
+          if [ -z "$WEBHOOK_SECRET" ]; then
+            echo "BASE44_WEBHOOK_SECRET is unset; skipping the notification."
             exit 0
           fi
-          payload=$(jq -cn --arg repo "$REPO" --arg sha "$SHA" --arg actor "$ACTOR" --arg message "$MESSAGE" \
-            '{repo: $repo, sha: $sha, actor: $actor, message: $message}')
-          # The app verifies GitHub's own scheme: sha256=<hmac of the exact bytes> in X-Hub-Signature-256.
-          signature="sha256=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | sed 's/^.* //')"
-          curl -sS -f -X POST "$WEBHOOK_URL" \
+          # Sign the exact bytes that are sent: write the payload once, sign the file, send the file.
+          jq -cn --arg repo "$REPO" --arg sha "$SHA" --arg actor "$ACTOR" --arg message "$MESSAGE" \
+            '{repo: $repo, sha: $sha, actor: $actor, message: $message}' > payload.json
+          signature="sha256=$(openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" -r payload.json | awk '{print $1}')"
+          status=0
+          http_code=$(curl -sS --fail-with-body --retry 3 --retry-all-errors --retry-delay 5 --max-time 20 \
+            -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: deployment" \
+            -H "X-GitHub-Delivery: $DELIVERY_ID" \
             -H "X-Hub-Signature-256: $signature" \
-            -H "X-GitHub-Delivery: $DELIVERY" \
-            --data-binary "$payload"
+            --data-binary @payload.json \
+            -o response.json -w '%{http_code}') || status=$?
+          echo "Webhook answered HTTP $http_code for delivery $DELIVERY_ID"
+          cat response.json 2>/dev/null || true
+          echo
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Deploy notification failed (curl exit $status, HTTP $http_code)."
+            exit "$status"
+          fi
           echo "Deploy event sent to Base44."
