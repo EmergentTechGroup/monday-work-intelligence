@@ -1,6 +1,7 @@
 {
   "name": "base44-tanstack-app",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.0.0",
   "type": "module",
   "scripts": {

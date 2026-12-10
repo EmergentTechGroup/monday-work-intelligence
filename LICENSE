@@ -1,0 +1,42 @@
+Copyright (c) 2026 Emergent Tech Group. All rights reserved.
+
+PROPRIETARY AND CONFIDENTIAL SOFTWARE LICENSE
+
+This repository and all of its contents, including source code, documentation,
+configuration, designs and other materials (the "Software"), are the
+proprietary property of Emergent Tech Group.
+
+Permission is granted only to view the Software on GitHub through GitHub's
+website and features, as permitted by GitHub's Terms of Service. No other right
+or license is granted, whether by implication, estoppel or otherwise.
+
+Without the prior written permission of Emergent Tech Group, you may not:
+
+  1. copy, reproduce or download the Software, in whole or in part, except as
+     strictly required to view it on GitHub;
+  2. modify, adapt, translate or create derivative works of the Software;
+  3. distribute, publish, sublicense, sell, rent, lease or otherwise make the
+     Software available to any third party;
+  4. use, run, deploy or host the Software for any purpose, commercial or
+     non-commercial; or
+  5. use the Software, or any part of it, to train, fine-tune or evaluate any
+     machine learning or artificial intelligence model.
+
+Requests for permission should be directed to Emergent Tech Group through the
+owner of this repository on GitHub.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL EMERGENT TECH
+GROUP BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OF OR OTHER DEALINGS IN THE SOFTWARE.
+
+NO AFFILIATION
+
+This project is an independent work of Emergent Tech Group. It is not
+affiliated with, endorsed by, or sponsored by Base44, monday.com, Wix.com Ltd.
+or any of their affiliates. Base44, monday.com, WhatsApp, GitHub, Auth0 and all
+other product and company names mentioned in this repository are trademarks or
+registered trademarks of their respective owners. Their use is for
+identification only and does not imply any affiliation or endorsement.
