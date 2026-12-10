@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Headphones, Loader2, RefreshCw } from "lucide-react";
+import { Headphones, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
@@ -101,6 +102,13 @@ export default function MorningBriefPlayer() {
           <audio controls preload="none" src={data.audio_url} className="w-full">
             Your browser cannot play this audio.
           </audio>
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+            <Link to="/agent" hash="briefing-on-whatsapp" className="font-medium text-primary hover:underline">
+              Get this on WhatsApp
+            </Link>
+            <span>from the Ask the agent page.</span>
+          </p>
           <div className="rounded-md bg-secondary px-3 py-2.5">
             <p className="text-sm font-medium text-foreground">Transcript</p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{data.text}</p>

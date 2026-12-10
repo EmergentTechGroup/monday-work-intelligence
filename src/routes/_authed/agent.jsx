@@ -3,6 +3,7 @@ import PageHeader from "@/components/PageHeader";
 import AgentChat from "@/components/agent/AgentChat";
 import WhatsAppConnectButton from "@/components/agent/WhatsAppConnectButton";
 import WhatsAppQrCard from "@/components/agent/WhatsAppQrCard";
+import BriefingWhatsAppCard from "@/components/agent/BriefingWhatsAppCard";
 import VoiceAssistantButton from "@/components/voice/VoiceAssistantButton";
 import AvatarCallCard from "@/components/agent/AvatarCallCard";
 import SourceBadge from "@/components/SourceBadge";
@@ -41,8 +42,9 @@ function AgentPage() {
         <div className="min-w-0 lg:order-1">
           <AgentChat initialQuestion={q} />
         </div>
-        <div className="lg:order-2">
+        <div className="space-y-4 lg:order-2">
           <WhatsAppQrCard />
+          <BriefingWhatsAppCard />
         </div>
       </div>
 
