@@ -146,9 +146,9 @@ The Base44 Builder GitHub App syncs the app's code to this repository. `.github/
 
 | Job | Runs on | What it does |
 | --- | --- | --- |
-| Lint and build | PR and push | `npm ci`, `npm run lint` (non-blocking), `npm run build` (blocking) |
+| Lint and build | PR and push | `npm ci`, `npm run lint` (non-blocking), `npm test` (Node's built-in test runner over tests/*.test.js, blocking), `npm run build` (blocking) |
 | Access and merge policy report | PR only | `github-script` posts or updates one PR comment listing collaborators and permissions, branch protection on `main`, rulesets, and reviewers on the PR. Reading branch protection and rulesets needs an Administration-read token (`ACCESS_REPORT_TOKEN`); without it the report says not available (HTTP 403 or 404) and still lists collaborators |
-| Notify Base44 of the deploy | Push to `main`, after Lint and build passes (`needs: [verify]`) | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Hub-Signature-256` (HMAC-SHA256 of the exact body) and `X-GitHub-Delivery` (`<run_id>-<run_attempt>`); `curl --retry 3 --retry-all-errors` (5 s apart, 20 s cap per attempt) reuses the same delivery id, so a replay is answered as a duplicate. The dedupe is check-then-insert on `delivery_id`, not a unique key, so two concurrent identical deliveries could both be stored. Skips with a log line when the secret is unset; fails the job when the response is still non-2xx after the retries |
+| Notify Base44 of the deploy | Push to `main`, after Lint and build passes (`needs: [verify]`) | POSTs `{repo, sha, actor, message}` to `/functions/githubWebhook` with `X-Hub-Signature-256` (HMAC-SHA256 of the exact body) and `X-GitHub-Delivery` (`<run_id>-<run_attempt>`); `curl --retry 3 --retry-all-errors` (5 s apart, 20 s cap per attempt) reuses the same delivery id, so a replay is answered as a duplicate. The dedupe is check-then-insert on `delivery_id`, not a unique key, so two concurrent identical deliveries could both be stored; after writing, the function reads the rows for that delivery id again and answers `duplicate:true` with the canonical row's id when its own row is not the earliest (ties broken by the smallest id, `base44/shared/deliveries.js`). Nothing is deleted, and the Operations list shows only the canonical row per delivery. Skips with a log line when the secret is unset; fails the job when the response is still non-2xx after the retries |
 
 ```mermaid
 sequenceDiagram
@@ -225,6 +225,7 @@ Access rules differ by entity. `WorkItem`, `Board` and `RiskSnapshot` are readab
 | Unparseable or error response | `response.json`, `errors` array | Category `malformed_response` |
 | Monday unreachable | `fetch` throws | Category `network` |
 | `MONDAY_API_TOKEN` missing | start of `syncMondayBoards` | SyncRun `blocked` with `not_configured`; data untouched; Operations card shows blocked |
+| Latest sync failed, was blocked or partial, or is older than 45 minutes | `SyncAlert` on Today and Operations | A red notice for a failed run (with the number of failures in a row) or an amber one for blocked, partial or overdue; nothing is shown while the newest run succeeded recently. Rule in `src/lib/syncHealth.js` |
 | Empty read | after pagination | SyncRun `partial` with an explanatory summary; local records left as they were |
 | Open-Meteo 429, timeout or bad payload | `outsideContext` forecast read | Falls back to the National Weather Service and reports the Open-Meteo failure in `source_failures`; if both fail, or Nager.Date fails, returns `ok: false` with `rate_limit`, `timeout` or `malformed_response`; isolated from the rest of the page |
 | Agent 429 | `InvokeLLM` catch | Explicit rate-limited answer text, status `error`, category `rate_limit` |

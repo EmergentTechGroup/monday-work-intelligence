@@ -15,6 +15,7 @@ import ThisWeekStrip from "@/components/today/ThisWeekStrip";
 import WeeklyBriefing from "@/components/today/WeeklyBriefing";
 import ItemPanel from "@/components/items/ItemPanel";
 import LastSynced from "@/components/sync/LastSynced";
+import SyncAlert from "@/components/sync/SyncAlert";
 import RefreshDataButton from "@/components/sync/RefreshDataButton";
 import VoiceAssistantButton from "@/components/voice/VoiceAssistantButton";
 import { getOutsideContext } from "@/lib/server-fns";
@@ -48,13 +49,14 @@ function TodayPage() {
     retry: false,
   });
 
-  const { data: lastSync } = useQuery({
-    queryKey: ["sync-runs", "latest"],
+  const { data: recentRuns } = useQuery({
+    queryKey: ["sync-runs", "recent"],
     queryFn: async () => {
-      const page = await base44.entities.SyncRun.list({ limit: 1, sort: "-started_at" });
-      return page?.items?.[0] ?? null;
+      const page = await base44.entities.SyncRun.list({ limit: 5, sort: "-started_at" });
+      return page?.items ?? [];
     },
   });
+  const lastSync = recentRuns?.[0] ?? null;
 
   const fetchOutside = useServerFn(getOutsideContext);
   const { data: outside } = useQuery({
@@ -81,6 +83,8 @@ function TodayPage() {
           </>
         }
       />
+
+      <SyncAlert runs={recentRuns ?? []} />
 
       {isAdmin ? <MorningBriefPlayer /> : null}
 

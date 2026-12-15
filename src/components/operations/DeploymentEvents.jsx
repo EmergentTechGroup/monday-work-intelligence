@@ -1,6 +1,25 @@
 import { fmtDateTime } from "@/lib/format";
 
-export default function DeploymentEvents({ events = [] }) {
+// Mirrors pickCanonicalDelivery in base44/shared/deliveries.js (earliest created_date, then smallest id);
+// the platform does not allow imports across the base44/ and src/ boundary.
+function canonicalRows(events) {
+  const stamp = (row) => {
+    const t = Date.parse(row.created_date ?? "");
+    return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
+  };
+  const best = new Map();
+  for (const row of events) {
+    if (!row.delivery_id) continue;
+    const current = best.get(row.delivery_id);
+    if (!current || stamp(row) < stamp(current) || (stamp(row) === stamp(current) && row.id < current.id)) {
+      best.set(row.delivery_id, row);
+    }
+  }
+  return events.filter((row) => !row.delivery_id || best.get(row.delivery_id) === row);
+}
+
+export default function DeploymentEvents({ events: allEvents = [] }) {
+  const events = canonicalRows(allEvents);
   if (!events.length) {
     return (
       <div className="px-4 py-6 text-sm leading-relaxed text-muted-foreground">
