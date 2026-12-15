@@ -11,6 +11,10 @@
       "type": "string",
       "description": "Tavus conversation id"
     },
+    "replica_id": {
+      "type": "string",
+      "description": "Tavus stock face id the call used"
+    },
     "started_at": {
       "type": "string",
       "description": "ISO timestamp used for the one-per-minute limit"
