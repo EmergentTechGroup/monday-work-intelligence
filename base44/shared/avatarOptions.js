@@ -1,8 +1,8 @@
 export const AVATAR_OPTIONS = [
+  { replica_id: "rc8992fe8e8e", name: "Brooke" },
   { replica_id: "r8495a788aa1", name: "Lee" },
-  { replica_id: "rc9cff32ceba", name: "Anna" },
-  { replica_id: "rbb3ca3630f7", name: "Charlie" },
-  { replica_id: "r3eedfad2a2f", name: "Celine" },
+  { replica_id: "r4b03c679d42", name: "Joyce" },
+  { replica_id: "r8fbdfb197a8", name: "Audrey" },
 ];
 
 export function isAllowedReplica(id) {
