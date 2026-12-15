@@ -4,7 +4,7 @@ A Base44 app that syncs Monday.com work items, answers questions about them with
 
 - Live URL: https://monday-work-wise.base44.app (published, invite-only; every page needs sign-in)
 - App runtime: TanStack Start app on Base44 (file routes, server functions behind `requireUser`, five admin-only server routes: `/api/sync-monday`, `/api/monday-briefing`, `/api/morning-brief`, `/api/risk-snapshot`, `/api/record-publish`)
-- Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature; `workAgent`, `outsideContext`, `getWhatsAppLink`, `createAvatarSession` and `endAvatarSession` for signed-in callers; `buildRiskSnapshot`, `createMorningBrief`, `listUsers`, `getBriefingAudio` and `getBriefingWhatsAppLink` for admins only
+- Backend functions: `githubWebhook`, public under `/functions/*` and gated by an HMAC signature; `workAgent`, `outsideContext`, `getWhatsAppLink`, `createAvatarSession` and `endAvatarSession` for signed-in callers; `buildRiskSnapshot`, `createMorningBrief`, `listUsers`, `getBriefingAudio` and `getBriefingWhatsAppLink` for admins only The signed-in `listAvatarOptions` function reports plan availability for the four approved Tavus faces; `base44/shared/avatarOptions.js` is the server-side allowlist used to validate selections before a call starts.
 - Identity: Auth0 OIDC configured as Base44 manual SSO; roles `admin` and `user`
 - Data store: Base44 entities with per-entity access rules (work records readable by team; create, update, delete: admin, except a member's own plan uploads)
 - Outside services: Monday.com GraphQL (read-only), Nager.Date (US public holidays), Open-Meteo with a National Weather Service fallback (forecast), Base44 AI gateway (`InvokeLLM`), GitHub
@@ -246,7 +246,7 @@ Names and locations only; no value appears in this document or in the repository
 | `GITHUB_WEBHOOK_SECRET` | Base44 app secret | `githubWebhook` keys an HMAC-SHA256 of the raw request body with it and compares the result with `X-Hub-Signature-256` in constant time; unset = 503, mismatch = 401 |
 | `BASE44_WEBHOOK_SECRET` | GitHub repository secret | Sent by the notify job; must equal `GITHUB_WEBHOOK_SECRET` |
 | `ACCESS_REPORT_TOKEN` | GitHub repository secret (optional) | Token with Administration read for the access report; falls back to the workflow token |
-| `TAVUS_API_KEY` | Base44 app secret | `createAvatarSession` and `endAvatarSession`; read server-side only |
+| `TAVUS_API_KEY` | Base44 app secret | `createAvatarSession`, `endAvatarSession` and `listAvatarOptions`; read server-side only |
 | Auth0 client credentials | Base44 Settings, Authentication, SSO | Held by the platform for the OIDC code exchange; never in code or entities |
 
 No credential is needed for Open-Meteo, and the AI gateway is authenticated by the platform and billed to the app's AI credits. The deploy webhook URL is written in `ci.yml`, not stored as a secret. The Operations page shows only whether each secret exists, never its value.
