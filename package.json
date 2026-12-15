@@ -8,6 +8,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "lint": "eslint . --quiet",
+    "test": "node --test tests/*.test.js",
     "lint:fix": "eslint . --fix",
     "preview": "vite preview"
   },

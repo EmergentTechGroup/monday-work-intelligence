@@ -15,6 +15,7 @@ import WhatsAppCard from "@/components/operations/WhatsAppCard";
 import MondayBriefingCard from "@/components/operations/MondayBriefingCard";
 import WeatherPanel from "@/components/WeatherPanel";
 import LastSynced from "@/components/sync/LastSynced";
+import SyncAlert from "@/components/sync/SyncAlert";
 import EmptyState from "@/components/states/EmptyState";
 import ErrorState from "@/components/states/ErrorState";
 import SkeletonList from "@/components/states/SkeletonList";
@@ -138,6 +139,8 @@ function OperationsPage() {
           outside={outside}
         />
       )}
+
+      <SyncAlert runs={runs} />
 
       <section className="rounded-lg border border-border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
