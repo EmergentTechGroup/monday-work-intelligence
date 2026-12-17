@@ -37,6 +37,7 @@ import KnownLimits from "@/components/runbook/KnownLimits";
 import OutsideData from "@/components/runbook/OutsideData";
 import SystemDiagram from "@/components/runbook/SystemDiagram";
 import PagesAndSchedules from "@/components/runbook/PagesAndSchedules";
+import ConsoleTour from "@/components/runbook/ConsoleTour";
 import WhatTheAppDoes from "@/components/runbook/WhatTheAppDoes";
 import ciWorkflow from "@/content/ci-workflow.yml?raw";
 
@@ -73,6 +74,7 @@ const SECTIONS = [
   ["deploy", "Deploy webhook & CI/CD"],
   ["verify", "How to verify"],
   ["walkthrough", "12-minute walkthrough"],
+  ["tour", "Pre-sales console tour"],
   ["manual", "Manual actions required"],
   ["limits", "Known limits"],
   ["hardening", "Limitations & hardening"],
@@ -562,6 +564,14 @@ function ArchitecturePage() {
                 </div>
               ))}
             </div>
+          </Section>
+
+          <Section
+            id="tour"
+            title="Pre-sales console tour"
+            hint="Four console screens, about five minutes, for the people who will own the app rather than build it."
+          >
+            <ConsoleTour />
           </Section>
 
           <Section id="manual" title="Manual actions required">
